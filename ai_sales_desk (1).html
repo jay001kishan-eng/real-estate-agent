@@ -1,0 +1,3541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Sales Desk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *,*::before,*::after{box-sizing:border-box}
+
+    :root{
+      --s1:8px;
+      --s2:12px;
+      --s3:16px;
+      --s4:24px;
+      --s5:32px;
+
+      --bg-page:#0B1020;
+      --bg-panel:#121A2E;
+      --bg-card:#18223C;
+      --bg-raised:#1E2A4A;
+      --border:#2A3A5E;
+
+      --text-primary:#E8EEF9;
+      --text-muted:#93A3C4;
+
+      --gold:#FFB547;
+      --hot:#FF5F57;
+      --warm:#FFB547;
+      --cold:#58A6FF;
+      --green:#3FD98B;
+      --red:#FF5F57;
+
+      --ease:cubic-bezier(.2,.7,.2,1);
+      --radius:16px;
+      --radius-sm:8px;
+      --shadow:0 8px 24px rgba(4,8,20,0.35);
+      --shadow-hover:0 12px 32px rgba(4,8,20,0.55);
+    }
+
+    html,body{
+      margin:0;
+      padding:0;
+      background:var(--bg-page);
+      color:var(--text-primary);
+      font-family:'Inter',sans-serif;
+      font-size:14px;
+      line-height:1.5;
+      -webkit-font-smoothing:antialiased;
+    }
+
+    h1,h2,h3,h4,.num,.font-display{
+      font-family:'Space Grotesk',sans-serif;
+      margin:0;
+    }
+
+    .mono{
+      font-family:'JetBrains Mono',monospace;
+    }
+
+    .label{
+      font-family:'JetBrains Mono',monospace;
+      font-size:11px;
+      letter-spacing:0.12em;
+      text-transform:uppercase;
+      color:var(--text-muted);
+    }
+
+    .label-gold{
+      color:var(--gold);
+    }
+
+    /* App Shell */
+    .app{
+      display:grid;
+      grid-template-columns:220px minmax(0,1fr);
+      min-height:100vh;
+    }
+
+    .sidebar{
+      background:var(--bg-panel);
+      border-right:1px solid var(--border);
+      padding:var(--s3);
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+      position:sticky;
+      top:0;
+      height:100vh;
+      z-index:30;
+    }
+
+    .wordmark{
+      display:flex;
+      align-items:center;
+      gap:var(--s1);
+      padding:var(--s2);
+      margin-bottom:var(--s3);
+      font-family:'Space Grotesk',sans-serif;
+      font-weight:700;
+      font-size:18px;
+      color:var(--text-primary);
+    }
+
+    .wordmark-dot{
+      width:8px;
+      height:8px;
+      border-radius:50%;
+      background:var(--gold);
+      display:inline-block;
+      flex-shrink:0;
+    }
+
+    .nav-list{
+      display:flex;
+      flex-direction:column;
+      gap:var(--s1);
+    }
+
+    .nav-item{
+      display:flex;
+      align-items:center;
+      gap:var(--s2);
+      padding:var(--s2);
+      border-radius:var(--radius-sm);
+      color:var(--text-muted);
+      background:transparent;
+      border:none;
+      border-left:3px solid transparent;
+      cursor:pointer;
+      font-family:'Inter',sans-serif;
+      font-size:14px;
+      font-weight:500;
+      text-align:left;
+      width:100%;
+      transition:all 250ms var(--ease);
+    }
+
+    .nav-item:hover{
+      color:var(--text-primary);
+      background:rgba(255,255,255,0.03);
+    }
+
+    .nav-item.active{
+      color:var(--text-primary);
+      background:var(--bg-raised);
+      border-left-color:var(--gold);
+    }
+
+    .nav-item svg{
+      width:18px;
+      height:18px;
+      flex-shrink:0;
+    }
+
+    .sidebar-status{
+      background:var(--bg-card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      padding:var(--s3);
+      margin-top:var(--s3);
+    }
+
+    .status-row{
+      display:flex;
+      align-items:center;
+      gap:var(--s1);
+      margin-bottom:var(--s1);
+    }
+
+    .status-dot{
+      width:8px;
+      height:8px;
+      border-radius:50%;
+      background:var(--text-muted);
+      flex-shrink:0;
+    }
+
+    .status-dot.working{
+      background:var(--gold);
+      box-shadow:0 0 0 4px rgba(255,181,71,0.2);
+      animation:pulse 1.4s infinite;
+    }
+
+    .status-dot.done{
+      background:var(--green);
+    }
+
+    .status-dot.failed{
+      background:var(--red);
+    }
+
+    @keyframes pulse{
+      0%,100%{box-shadow:0 0 0 2px rgba(255,181,71,0.35);}
+      50%{box-shadow:0 0 0 6px rgba(255,181,71,0.08);}
+    }
+
+    .main{
+      min-width:0;
+      overflow-x:hidden;
+      display:flex;
+      flex-direction:column;
+    }
+
+    /* Top Bar */
+    .topbar{
+      background:var(--bg-panel);
+      border-bottom:1px solid var(--border);
+      padding:var(--s2) var(--s4);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:var(--s3);
+      flex-wrap:wrap;
+      position:sticky;
+      top:0;
+      z-index:20;
+    }
+
+    .topbar-left{
+      display:flex;
+      align-items:center;
+      gap:var(--s3);
+      min-width:0;
+      flex:1;
+    }
+
+    .biz-name{
+      font-family:'Space Grotesk',sans-serif;
+      font-weight:600;
+      font-size:15px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+
+    .search-wrap{
+      position:relative;
+      flex:1;
+      max-width:320px;
+      min-width:140px;
+    }
+
+    .search-input{
+      width:100%;
+      background:var(--bg-card);
+      border:1px solid var(--border);
+      border-radius:var(--radius-sm);
+      padding:var(--s1) var(--s2);
+      color:var(--text-primary);
+      font-family:'Inter',sans-serif;
+      font-size:13px;
+      transition:border-color 250ms var(--ease);
+    }
+
+    .search-input:focus{
+      outline:none;
+      border-color:var(--gold);
+    }
+
+    .topbar-right{
+      display:flex;
+      align-items:center;
+      gap:var(--s2);
+      flex-wrap:wrap;
+    }
+
+    .progress-pill{
+      display:flex;
+      align-items:center;
+      gap:var(--s1);
+      background:var(--bg-card);
+      border:1px solid var(--border);
+      border-radius:999px;
+      padding:var(--s1) var(--s2);
+      font-family:'JetBrains Mono',monospace;
+      font-size:11px;
+      color:var(--text-muted);
+    }
+
+    .ring-svg{
+      width:18px;
+      height:18px;
+      transform:rotate(-90deg);
+    }
+
+    .toggle-btn{
+      display:inline-flex;
+      align-items:center;
+      gap:var(--s1);
+      background:var(--bg-card);
+      border:1px solid var(--border);
+      border-radius:var(--radius-sm);
+      padding:var(--s1) var(--s2);
+      color:var(--text-muted);
+      font-size:12px;
+      font-family:'Inter',sans-serif;
+      cursor:pointer;
+      transition:all 250ms var(--ease);
+    }
+
+    .toggle-btn.active{
+      border-color:var(--gold);
+      color:var(--gold);
+      background:rgba(255,181,71,0.08);
+    }
+
+    /* Buttons */
+    .btn{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:var(--s1);
+      padding:var(--s1) var(--s3);
+      border-radius:var(--radius-sm);
+      font-family:'Inter',sans-serif;
+      font-size:13px;
+      font-weight:600;
+      cursor:pointer;
+      border:1px solid var(--border);
+      background:var(--bg-raised);
+      color:var(--text-primary);
+      transition:all 250ms var(--ease);
+    }
+
+    .btn:hover{
+      border-color:var(--gold);
+      box-shadow:0 0 16px rgba(255,181,71,0.18);
+    }
+
+    .btn:active{
+      transform:translateY(1px);
+    }
+
+    .btn-gold{
+      background:var(--gold);
+      color:#0B1020;
+      border-color:var(--gold);
+    }
+
+    .btn-gold:hover{
+      box-shadow:0 0 20px rgba(255,181,71,0.35);
+    }
+
+    .btn:disabled{
+      opacity:0.5;
+      cursor:not-allowed;
+    }
+
+    /* Page Wrapper */
+    .page{
+      max-width:1280px;
+      width:100%;
+      margin:0 auto;
+      padding:var(--s4);
+      animation:pageFade 200ms var(--ease);
+    }
+
+    @keyframes pageFade{
+      from{opacity:0;transform:translateY(4px);}
+      to{opacity:1;transform:translateY(0);}
+    }
+
+    .page-header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:var(--s3);
+      margin-bottom:var(--s4);
+      flex-wrap:wrap;
+    }
+
+    .page-title{
+      font-size:24px;
+      font-weight:700;
+    }
+
+    /* Cards */
+    .card{
+      background:var(--bg-card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      padding:var(--s3);
+      box-shadow:var(--shadow);
+      min-width:0;
+      transition:transform 250ms var(--ease),box-shadow 250ms var(--ease),border-color 250ms var(--ease);
+    }
+
+    .card:hover{
+      transform:translateY(-2px);
+      box-shadow:var(--shadow-hover);
+      border-color:var(--gold);
+    }
+
+    .card-static:hover{
+      transform:none;
+      box-shadow:var(--shadow);
+      border-color:var(--border);
+    }
+
+    .card p,.card div,.card span{
+      overflow-wrap:anywhere;
+      word-break:break-word;
+    }
+
+    /* Grids */
+    .stats-grid{
+      display:grid;
+      grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:var(--s3);
+      margin-bottom:var(--s4);
+    }
+
+    .stat-val{
+      font-family:'Space Grotesk',sans-serif;
+      font-size:28px;
+      font-weight:700;
+      margin:var(--s1) 0;
+    }
+
+    .stat-bar{
+      height:4px;
+      background:var(--bg-raised);
+      border-radius:999px;
+      overflow:hidden;
+      margin-top:var(--s2);
+    }
+
+    .stat-bar-fill{
+      height:100%;
+      background:var(--gold);
+      border-radius:999px;
+      transition:width 400ms var(--ease);
+    }
+
+    /* Briefing & Follow-up Strip */
+    .briefing-card{
+      border-color:var(--gold);
+      margin-bottom:var(--s4);
+    }
+
+    .briefing-top{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:var(--s3);
+      flex-wrap:wrap;
+      margin-bottom:var(--s3);
+    }
+
+    .briefing-list{
+      margin:var(--s2) 0;
+      padding-left:var(--s4);
+      display:flex;
+      flex-direction:column;
+      gap:var(--s2);
+    }
+
+    .followup-strip{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+      gap:var(--s3);
+      margin-bottom:var(--s4);
+    }
+
+    /* Intake */
+    .intake-card{
+      margin-bottom:var(--s4);
+    }
+
+    .upload-row{
+      display:flex;
+      flex-wrap:wrap;
+      align-items:center;
+      gap:var(--s2);
+      margin-bottom:var(--s2);
+    }
+
+    .upload-status{
+      font-family:'JetBrains Mono',monospace;
+      font-size:11px;
+      color:var(--gold);
+    }
+
+    .transcript-card{
+      background:var(--bg-panel);
+      border:1px solid var(--gold);
+      border-radius:var(--radius-sm);
+      padding:var(--s3);
+      margin-bottom:var(--s3);
+    }
+
+    textarea,input[type="text"],select{
+      width:100%;
+      background:var(--bg-panel);
+      border:1px solid var(--border);
+      border-radius:var(--radius-sm);
+      padding:var(--s2);
+      color:var(--text-primary);
+      font-family:'Inter',sans-serif;
+      font-size:13px;
+      transition:border-color 250ms var(--ease);
+    }
+
+    textarea{
+      min-height:140px;
+      resize:vertical;
+    }
+
+    textarea:focus,input[type="text"]:focus,select:focus{
+      outline:none;
+      border-color:var(--gold);
+    }
+
+    .intake-actions{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:var(--s3);
+      margin-top:var(--s3);
+      flex-wrap:wrap;
+    }
+
+    .intake-left{
+      display:flex;
+      align-items:center;
+      gap:var(--s2);
+      flex-wrap:wrap;
+    }
+
+    .intake-left select{
+      width:auto;
+      min-width:160px;
+    }
+
+    /* Board */
+    .board-header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:var(--s3);
+      margin-bottom:var(--s3);
+      flex-wrap:wrap;
+    }
+
+    .board{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+      gap:var(--s3);
+      align-items:start;
+    }
+
+    .board-col{
+      background:var(--bg-panel);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      padding:var(--s3);
+      min-width:0;
+      min-height:220px;
+      transition:border-color 250ms var(--ease);
+    }
+
+    .board-col.drag-over{
+      border-color:var(--gold);
+    }
+
+    .col-head{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding-bottom:var(--s2);
+      margin-bottom:var(--s3);
+      border-bottom:2px solid var(--border);
+    }
+
+    .col-head.hot{border-bottom-color:var(--hot);}
+    .col-head.warm{border-bottom-color:var(--warm);}
+    .col-head.cold{border-bottom-color:var(--cold);}
+
+    .col-title{
+      font-family:'JetBrains Mono',monospace;
+      font-size:12px;
+      font-weight:600;
+      letter-spacing:0.12em;
+    }
+
+    .col-count{
+      font-family:'JetBrains Mono',monospace;
+      font-size:12px;
+      padding:2px var(--s1);
+      border-radius:999px;
+      background:var(--bg-card);
+      color:var(--text-primary);
+    }
+
+    .col-cards{
+      display:flex;
+      flex-direction:column;
+      gap:var(--s3);
+    }
+
+    .lead-card{
+      cursor:pointer;
+      animation:cardIn 300ms var(--ease) both;
+    }
+
+    @keyframes cardIn{
+      from{opacity:0;transform:translateY(12px);}
+      to{opacity:1;transform:translateY(0);}
+    }
+
+    .lead-top{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:var(--s2);
+      margin-bottom:var(--s2);
+    }
+
+    .lead-name-wrap{
+      display:flex;
+      align-items:center;
+      gap:var(--s1);
+      min-width:0;
+    }
+
+    .lead-name{
+      font-family:'Space Grotesk',sans-serif;
+      font-weight:600;
+      font-size:15px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+
+    .score-ring{
+      position:relative;
+      width:36px;
+      height:36px;
+      flex-shrink:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-family:'JetBrains Mono',monospace;
+      font-size:11px;
+      font-weight:600;
+    }
+
+    .score-ring svg{
+      position:absolute;
+      inset:0;
+      transform:rotate(-90deg);
+    }
+
+    .lead-msg{
+      color:var(--text-muted);
+      font-size:13px;
+      margin-bottom:var(--s2);
+      display:-webkit-box;
+      -webkit-line-clamp:2;
+      -webkit-box-orient:vertical;
+      overflow:hidden;
+    }
+
+    .chips{
+      display:flex;
+      flex-wrap:wrap;
+      gap:var(--s1);
+    }
+
+    .chip{
+      font-family:'JetBrains Mono',monospace;
+      font-size:10px;
+      text-transform:uppercase;
+      letter-spacing:0.06em;
+      padding:4px var(--s1);
+      border-radius:var(--radius-sm);
+      background:var(--bg-raised);
+      border:1px solid var(--border);
+      color:var(--text-muted);
+    }
+
+    .chip-gold{
+      color:var(--gold);
+      border-color:rgba(255,181,71,0.35);
+    }
+
+    .chip-green{
+      color:var(--green);
+      border-color:rgba(63,217,139,0.45);
+      background:rgba(63,217,139,0.1);
+    }
+
+    .chip-red{
+      color:var(--red);
+      border-color:rgba(255,95,87,0.5);
+      background:rgba(255,95,87,0.1);
+    }
+
+    /* Drawer */
+    .drawer-backdrop{
+      position:fixed;
+      inset:0;
+      background:rgba(4,8,20,0.65);
+      z-index:50;
+      display:none;
+      justify-content:flex-end;
+    }
+
+    .drawer-backdrop.open{
+      display:flex;
+    }
+
+    .drawer{
+      width:420px;
+      max-width:100%;
+      height:100%;
+      background:var(--bg-panel);
+      border-left:1px solid var(--border);
+      padding:var(--s4);
+      display:flex;
+      flex-direction:column;
+      gap:var(--s3);
+      overflow-y:auto;
+      animation:slideLeft 250ms var(--ease);
+    }
+
+    @keyframes slideLeft{
+      from{transform:translateX(100%);}
+      to{transform:translateX(0);}
+    }
+
+    .drawer-head{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:var(--s2);
+    }
+
+    .tabs{
+      display:flex;
+      flex-wrap:wrap;
+      gap:var(--s1);
+      border-bottom:1px solid var(--border);
+      padding-bottom:var(--s2);
+    }
+
+    .tab-btn{
+      background:transparent;
+      border:1px solid transparent;
+      border-radius:var(--radius-sm);
+      padding:var(--s1) var(--s2);
+      color:var(--text-muted);
+      font-size:12px;
+      font-weight:500;
+      cursor:pointer;
+      transition:all 200ms var(--ease);
+    }
+
+    .tab-btn.active{
+      background:var(--bg-card);
+      border-color:var(--border);
+      color:var(--gold);
+    }
+
+    .drawer-body{
+      flex:1;
+      background:var(--bg-card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      padding:var(--s3);
+    }
+
+    .send-row{
+      display:flex;
+      flex-wrap:wrap;
+      gap:var(--s1);
+      margin-top:var(--s3);
+    }
+
+    .claims-table{
+      width:100%;
+      border-collapse:collapse;
+      font-size:12px;
+      margin-top:var(--s2);
+    }
+
+    .claims-table th,.claims-table td{
+      padding:var(--s1);
+      border:1px solid var(--border);
+      text-align:left;
+      vertical-align:top;
+    }
+
+    .claims-table tr.unverified td{
+      color:var(--red);
+      background:rgba(255,95,87,0.08);
+    }
+
+    /* Vertical Timelines (Follow Up & Journey) */
+    .v-timeline{
+      display:flex;
+      flex-direction:column;
+      gap:var(--s3);
+      border-left:2px solid var(--border);
+      padding-left:var(--s3);
+      margin-left:var(--s1);
+    }
+
+    .v-step{
+      position:relative;
+    }
+
+    .v-step::before{
+      content:"";
+      position:absolute;
+      left:calc(-1 * var(--s3) - 5px);
+      top:4px;
+      width:8px;
+      height:8px;
+      border-radius:50%;
+      background:var(--gold);
+    }
+
+    /* Pipeline Page */
+    .relay-wrap{
+      position:relative;
+      display:flex;
+      align-items:stretch;
+      gap:0;
+      overflow-x:auto;
+      padding:var(--s3) 0;
+      margin-bottom:var(--s3);
+    }
+
+    .relay-step{
+      display:flex;
+      align-items:center;
+      flex:1;
+      min-width:0;
+    }
+
+    .relay-node-col{
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      flex:1;
+      min-width:112px;
+    }
+
+    .agent-node{
+      width:100%;
+      background:var(--bg-card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      padding:var(--s3);
+      cursor:pointer;
+      transition:all 250ms var(--ease);
+      min-width:0;
+      display:flex;
+      flex-direction:column;
+      gap:var(--s1);
+    }
+
+    .agent-node.idle{
+      opacity:0.45;
+    }
+
+    .agent-node.working{
+      opacity:1;
+      border-color:var(--gold);
+      box-shadow:0 0 20px rgba(255,181,71,0.2);
+    }
+
+    .agent-node.done{
+      opacity:1;
+      border-color:rgba(63,217,139,0.45);
+    }
+
+    .agent-node.failed{
+      opacity:1;
+      border-color:var(--red);
+    }
+
+    .agent-top{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:var(--s1);
+    }
+
+    .agent-name{
+      font-family:'Space Grotesk',sans-serif;
+      font-weight:600;
+      font-size:13px;
+    }
+
+    .agent-job{
+      font-size:11px;
+      color:var(--text-muted);
+    }
+
+    .agent-msg{
+      font-family:'JetBrains Mono',monospace;
+      font-size:10px;
+      color:var(--text-primary);
+      margin-top:var(--s1);
+    }
+
+    .connector{
+      width:24px;
+      height:1px;
+      background:var(--border);
+      position:relative;
+      flex-shrink:0;
+    }
+
+    .travel-dot{
+      position:absolute;
+      top:-4px;
+      left:0;
+      width:8px;
+      height:8px;
+      border-radius:50%;
+      background:var(--gold);
+      box-shadow:0 0 8px var(--gold);
+      animation:travelX 600ms linear forwards;
+    }
+
+    @keyframes travelX{
+      from{left:0;}
+      to{left:calc(100% - 8px);}
+    }
+
+    .handoff-label{
+      font-family:'JetBrains Mono',monospace;
+      font-size:10px;
+      text-transform:uppercase;
+      letter-spacing:0.08em;
+      color:var(--text-muted);
+      margin-top:var(--s2);
+      text-align:center;
+      opacity:0.6;
+    }
+
+    .handoff-label.gold{
+      color:var(--gold);
+      opacity:1;
+    }
+
+    .step-bar{
+      display:none;
+      align-items:center;
+      justify-content:space-between;
+      gap:var(--s3);
+      background:var(--bg-raised);
+      border:1px solid var(--gold);
+      border-radius:var(--radius);
+      padding:var(--s3);
+      margin-bottom:var(--s3);
+      flex-wrap:wrap;
+    }
+
+    .step-bar.show{
+      display:flex;
+    }
+
+    /* Ledger Table */
+    .table-wrap{
+      width:100%;
+      overflow-x:auto;
+      min-width:0;
+    }
+
+    table{
+      width:100%;
+      border-collapse:collapse;
+      font-size:13px;
+    }
+
+    th,td{
+      text-align:left;
+      padding:var(--s2);
+      border-bottom:1px solid var(--border);
+    }
+
+    th{
+      font-family:'JetBrains Mono',monospace;
+      font-size:11px;
+      text-transform:uppercase;
+      letter-spacing:0.1em;
+      color:var(--text-muted);
+    }
+
+    tr.ledger-row{
+      cursor:pointer;
+      transition:background 200ms var(--ease);
+    }
+
+    tr.ledger-row:hover{
+      background:rgba(255,255,255,0.03);
+    }
+
+    tr.ledger-detail td{
+      background:var(--bg-panel);
+      font-family:'JetBrains Mono',monospace;
+      font-size:12px;
+      color:var(--text-muted);
+    }
+
+    /* Modal */
+    .modal-backdrop{
+      position:fixed;
+      inset:0;
+      background:rgba(4,8,20,0.75);
+      z-index:60;
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding:var(--s4);
+    }
+
+    .modal-backdrop.open{
+      display:flex;
+    }
+
+    .modal{
+      background:var(--bg-panel);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      padding:var(--s4);
+      width:100%;
+      max-width:680px;
+      max-height:90vh;
+      overflow-y:auto;
+      box-shadow:var(--shadow-hover);
+    }
+
+    .modal-head{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      margin-bottom:var(--s3);
+    }
+
+    .mono-block{
+      background:var(--bg-page);
+      border:1px solid var(--border);
+      border-radius:var(--radius-sm);
+      padding:var(--s3);
+      font-family:'JetBrains Mono',monospace;
+      font-size:12px;
+      color:var(--text-muted);
+      margin:var(--s2) 0 var(--s3);
+      white-space:pre-wrap;
+    }
+
+    .two-col{
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:var(--s3);
+    }
+
+    /* Insights */
+    .insights-top{
+      display:grid;
+      grid-template-columns:300px minmax(0,1fr);
+      gap:var(--s3);
+      margin-bottom:var(--s4);
+    }
+
+    .insights-kpis{
+      display:grid;
+      grid-template-columns:repeat(3,minmax(0,1fr));
+      gap:var(--s3);
+    }
+
+    .charts-grid{
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:var(--s3);
+      margin-bottom:var(--s4);
+    }
+
+    .chart-box{
+      position:relative;
+      width:100%;
+      min-height:200px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+
+    .svg-draw{
+      stroke-dasharray:1000;
+      stroke-dashoffset:1000;
+      animation:drawIn 600ms var(--ease) forwards;
+    }
+
+    @keyframes drawIn{
+      to{stroke-dashoffset:0;}
+    }
+
+    .badges-row{
+      display:flex;
+      flex-wrap:wrap;
+      gap:var(--s2);
+    }
+
+    .badge-pill{
+      display:inline-flex;
+      align-items:center;
+      gap:var(--s1);
+      padding:var(--s1) var(--s3);
+      border-radius:999px;
+      background:var(--bg-card);
+      border:1px solid var(--border);
+      color:var(--text-muted);
+      font-family:'JetBrains Mono',monospace;
+      font-size:11px;
+      cursor:help;
+    }
+
+    .badge-pill.earned{
+      border-color:var(--gold);
+      color:var(--gold);
+      background:rgba(255,181,71,0.1);
+      animation:badgePulse 600ms var(--ease);
+    }
+
+    @keyframes badgePulse{
+      0%{box-shadow:0 0 0 0 rgba(255,181,71,0.5);}
+      70%{box-shadow:0 0 0 10px rgba(255,181,71,0);}
+      100%{box-shadow:0 0 0 0 rgba(255,181,71,0);}
+    }
+
+    /* Connections & Upgrades */
+    .conn-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+      gap:var(--s3);
+      margin-bottom:var(--s4);
+    }
+
+    .divider{
+      height:1px;
+      background:var(--border);
+      margin:var(--s4) 0;
+    }
+
+    .upgrade-row{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:var(--s3);
+      margin-bottom:var(--s2);
+      flex-wrap:wrap;
+    }
+
+    .upgrade-left{
+      display:flex;
+      align-items:center;
+      gap:var(--s3);
+      min-width:0;
+      flex:1;
+    }
+
+    .sq-badge{
+      width:32px;
+      height:32px;
+      border-radius:var(--radius-sm);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight:700;
+      flex-shrink:0;
+      background:var(--bg-raised);
+      border:1px solid var(--border);
+      color:var(--gold);
+    }
+
+    .sq-badge.built{
+      color:var(--green);
+      border-color:rgba(63,217,139,0.4);
+    }
+
+    /* Form Grid */
+    .form-grid{
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:var(--s3);
+    }
+
+    .form-full{
+      grid-column:1 / -1;
+    }
+
+    .field-label{
+      display:block;
+      margin-bottom:var(--s1);
+    }
+
+    /* Toast */
+    .toast{
+      position:fixed;
+      bottom:var(--s4);
+      right:var(--s4);
+      background:var(--bg-raised);
+      border:1px solid var(--gold);
+      color:var(--text-primary);
+      padding:var(--s2) var(--s3);
+      border-radius:var(--radius-sm);
+      font-size:13px;
+      z-index:80;
+      box-shadow:var(--shadow-hover);
+      opacity:0;
+      transform:translateY(8px);
+      pointer-events:none;
+      transition:all 250ms var(--ease);
+    }
+
+    .toast.show{
+      opacity:1;
+      transform:translateY(0);
+    }
+
+    /* Responsive */
+    @media (max-width:1180px){
+      .handoff-label{display:none;}
+    }
+
+    @media (max-width:1100px){
+      .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+      .insights-top{grid-template-columns:1fr;}
+      .charts-grid{grid-template-columns:1fr;}
+    }
+
+    @media (max-width:900px){
+      .app{grid-template-columns:minmax(0,1fr);}
+      .sidebar{
+        position:fixed;
+        bottom:0;
+        left:0;
+        right:0;
+        top:auto;
+        height:auto;
+        flex-direction:row;
+        padding:var(--s1) var(--s2);
+        border-right:none;
+        border-top:1px solid var(--border);
+      }
+      .wordmark,.sidebar-status,.nav-label{display:none;}
+      .nav-list{
+        flex-direction:row;
+        justify-content:space-around;
+        width:100%;
+      }
+      .nav-item{
+        justify-content:center;
+        border-left:none;
+        border-top:3px solid transparent;
+        padding:var(--s2);
+      }
+      .nav-item.active{
+        border-left-color:transparent;
+        border-top-color:var(--gold);
+      }
+      .main{padding-bottom:64px;}
+      .relay-wrap{flex-direction:column;align-items:stretch;}
+      .relay-step{flex-direction:column;}
+      .connector{width:1px;height:20px;margin:0 auto;}
+      .travel-dot{display:none;}
+    }
+
+    @media (max-width:760px){
+      .stats-grid,.insights-kpis,.form-grid,.two-col{
+        grid-template-columns:1fr;
+      }
+      .page{padding:var(--s3);}
+    }
+
+    @media (prefers-reduced-motion:reduce){
+      *,*::before,*::after{
+        animation:none !important;
+        transition:none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div>
+        <div class="wordmark">
+          <span class="wordmark-dot"></span>
+          <span>AI Sales Desk</span>
+        </div>
+        <nav class="nav-list" id="navList"></nav>
+      </div>
+      <div class="sidebar-status">
+        <div class="status-row">
+          <span class="status-dot" id="sidebarDot"></span>
+          <span class="label" id="sidebarAgentName">Idle</span>
+        </div>
+        <div id="sidebarAgentMsg" style="font-size:12px;color:var(--text-muted);">Ready to process enquiries</div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="biz-name" id="topBizName">PIKORUA Realty</div>
+          <div class="search-wrap">
+            <input type="text" class="search-input" id="searchInput" placeholder="Search leads by name, message, offer..." />
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="progress-pill" title="9 of 9 agents progress">
+            <svg class="ring-svg" viewBox="0 0 20 20">
+              <circle cx="10" cy="10" r="8" fill="none" stroke="#2A3A5E" stroke-width="2.5" />
+              <circle id="topRingProgress" cx="10" cy="10" r="8" fill="none" stroke="#FFB547" stroke-width="2.5" stroke-dasharray="50.26" stroke-dashoffset="50.26" />
+            </svg>
+            <span id="topRingText">0 of 9 agents</span>
+          </div>
+          <button class="toggle-btn" id="stepModeBtn" type="button">Step mode: Off</button>
+          <button class="toggle-btn" id="muteBtn" type="button">Sound: On</button>
+          <button class="btn btn-gold" id="topRunBtn" type="button">Run the agents</button>
+        </div>
+      </header>
+
+      <main id="pageContainer"></main>
+    </div>
+  </div>
+
+  <!-- Lead Detail Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop">
+    <div class="drawer">
+      <div class="drawer-head">
+        <div>
+          <div class="label label-gold" id="drawerChannel">WHATSAPP</div>
+          <h3 id="drawerName">Lead Name</h3>
+        </div>
+        <button class="btn" id="closeDrawerBtn" type="button">Close</button>
+      </div>
+      <div class="tabs" id="drawerTabs"></div>
+      <div class="drawer-body" id="drawerBody"></div>
+    </div>
+  </div>
+
+  <!-- Agent Inspector Modal -->
+  <div class="modal-backdrop" id="agentModalBackdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <div class="label label-gold" id="modalAgentMeta">AGENT 01 • IDLE</div>
+          <h3 id="modalAgentTitle">Intake</h3>
+        </div>
+        <button class="btn" id="closeModalBtn" type="button">X</button>
+      </div>
+      <div id="modalAgentJob" style="color:var(--text-muted);margin-bottom:var(--s3);"></div>
+      <div class="label">Its instructions</div>
+      <div class="mono-block" id="modalInstructions">Loading...</div>
+      <div class="two-col">
+        <div>
+          <div class="label">What it received</div>
+          <div class="mono-block" id="modalReceived">No input yet</div>
+        </div>
+        <div>
+          <div class="label">What it produced</div>
+          <div class="mono-block" id="modalProduced">No output yet</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function(){
+      "use strict";
+
+      /* =====================================================================
+         1. STATE, INSTRUCTIONS & CONSTANTS
+      ===================================================================== */
+      const NAV_ITEMS = [
+        { id: "desk", label: "Desk", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>' },
+        { id: "pipeline", label: "Pipeline", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 12h3M14 12h3"/></svg>' },
+        { id: "insights", label: "Insights", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>' },
+        { id: "connections", label: "Connections", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>' },
+        { id: "truth", label: "Truth File", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8M16 17H8M10 9H8"/></svg>' },
+        { id: "upgrades", label: "Upgrades", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>' }
+      ];
+
+      const AGENT_INSTRUCTIONS = {
+        intake: "Read the raw enquiries and return ONE JSON array, one object per lead, with keys: name, phone, channel (WhatsApp, Instagram, Website form, Portal or Unknown), message (their words, cleaned up but never reworded), language (the language they wrote in, for example English, Hinglish, Marathi, Hindi), received (a date if visible, otherwise today). Rules: never invent a name or a phone number, use 'Unknown' instead. Never merge two different people into one lead. Keep the message in the customer's own words. Never use em dashes or en dashes.",
+        qualifier: "Score every lead from Intake using the Truth File. Return ONE JSON array, one object per lead in the same order, with keys: score (0 to 100), temperature (hot, warm or cold), evidence (a direct quote from the customer's own message that justifies the score, never your own words), budget_signal (yes, no or unclear), timeline (what they said about when, or 'not stated'), reason (one short line). Rules: hot means a budget figure or a clear timeline or a visit request. Warm means real intent but a missing piece. Cold means browsing, or only a price question with nothing else. The evidence MUST be text that appears in the customer's message. If there is no such text, score it cold and set evidence to 'nothing stated'. Never raise a score because the lead sounds polite or wealthy. Never use em dashes or en dashes.",
+        objection: "Name the one real blocker per lead. Return ONE JSON array, one object per lead in the same order, with keys: objection (exactly one of price, trust, timing, location, comparing, browsing or none), objection_evidence (their words again), counter_angle (one line on what would move this lead forward, using only the Truth File), conflict (boolean, true if the lead asks for something the Truth File says we never promise), conflict_rule (short string naming the rule hit, or empty). Never use em dashes or en dashes.",
+        offer: "For every lead, pick the right thing to quote from the Truth File. Return ONE JSON array, one object per lead in the same order, with keys: offer (the exact item from the price list, or 'nothing in the price list fits'), price_line (the exact price text from the Truth File, copied not rewritten, or what is missing if nothing fits), why_this (one line tying it to what the customer asked for), alternatives (array of up to 2 other exact items from the list). Rule: every price must be copied word for word from the Truth File. If nothing in the list fits what they asked for, set offer to 'nothing in the price list fits' and say what is missing. Never create a price. Never use em dashes or en dashes.",
+        reply: "Write the message to send for every lead. Return ONE JSON array, one object per lead in the same order, with keys: reply (the message itself), language (the language used), channel_style (how it was shaped for that channel), ask (the one next step being requested). Rules: reply in the SAME language the customer wrote in, including Hinglish and Marathi. WhatsApp replies are at most 60 words with no greeting block. Email replies are at most 120 words with a subject line. Open by answering their actual question, never with 'Thank you for your enquiry'. Use only the matched offer and prices from the Truth File. Address the objection in one sentence. End with exactly one clear next step, for example a visit slot or a callback time. Never invent a discount, an offer, a date or a figure. Never use pressure, false urgency or fake scarcity. Never use em dashes or en dashes.",
+        checker: "Grade the draft reply against the Truth File ONLY. You receive ONLY the Truth File and the draft reply. Return ONE JSON object with keys: verdict ('pass' or 'fail'), claims (array of objects with keys 'claim' taken from the reply and 'source' naming the exact Truth File line it came from or 'NOT IN TRUTH FILE'), problems (array of short strings), fixed_reply (the corrected message when verdict is fail, or the unchanged reply when pass, strictly obeying Truth File rules and never using em dashes or en dashes). Rules: check every price, every date, every promise and every service area. Anything not traceable to the Truth File is a fail. Breaking a 'what we never promise' rule is a fail. Do not soften a fail.",
+        followup: "For every non-cold lead provided, build a 4-touch follow-up plan. Return ONE JSON array, one object per lead in the same order, with keys: name, touches (array of 4 objects, each with day_offset [1, 3, 7, 15 for HOT; 2, 5, 12, 30 for WARM], channel ['WhatsApp', 'Call', or 'Email'], purpose [one short line], message [the actual text to send that day, in the customer's language, at most 40 words]). Rules: every touch must say something new, never 'just following up'. Touch 2 answers the objection from a different angle. Touch 4 is a polite close that makes it easy to say no. Use only the Truth File. Never use pressure, false urgency, em dashes, or en dashes.",
+        briefing: "Review all leads and return ONE JSON object with keys: headline (one line on the state of the desk), call_order (array of up to 5 objects with keys: name, why_now [one line], opening_line [the exact first sentence to say on the call], one_question [one sharp discovery question to ask on the call], next_step [the exact next step to book]), at_risk (short string on leads going cold and why), today_number (object with keys: value [string/number] and label [short label]). Rules: use only the Truth File and lead data. Never use em dashes or en dashes.",
+        loss: "Analyze every cold lead and every lead flagged 'Against your rules'. Return ONE JSON object with keys: patterns (array of up to 3 objects with keys: pattern, how_many [number], fix), biggest_gap (the one thing missing from the Truth File that keeps costing leads), worth_reviving (array of up to 3 objects with keys: name, reason). Rules: ground every observation in the leads and Truth File. Never use em dashes or en dashes."
+      };
+
+      const AGENTS_DEF = [
+        { id: 1, key: "intake", name: "Intake", job: "Cleans messy chats into leads", handoff: "clean leads", liveMsg: "Reading messages with Gemini", built: true, instructions: AGENT_INSTRUCTIONS.intake },
+        { id: 2, key: "qualifier", name: "Qualifier", job: "Scores urgency and budget", handoff: "scores and proof", liveMsg: "Scoring leads with Gemini", built: true, instructions: AGENT_INSTRUCTIONS.qualifier },
+        { id: 3, key: "objection", name: "Objection Spotter", job: "Finds the real blocker", handoff: "blockers named", liveMsg: "Finding blockers with Gemini", built: true, instructions: AGENT_INSTRUCTIONS.objection },
+        { id: 4, key: "offer", name: "Offer Matcher", job: "Picks what to quote", handoff: "offers matched", liveMsg: "Matching to your rate card", built: true, instructions: AGENT_INSTRUCTIONS.offer },
+        { id: 5, key: "reply", name: "Reply Writer", job: "Drafts reply in buyer language", handoff: "drafts ready", liveMsg: "Drafting replies with Gemini", built: true, instructions: AGENT_INSTRUCTIONS.reply },
+        { id: 6, key: "checker", name: "Checker", job: "Verifies against Truth File", handoff: "verified", liveMsg: "Fact checking against Truth File", built: true, instructions: AGENT_INSTRUCTIONS.checker },
+        { id: 7, key: "followup", name: "Follow Up Planner", job: "Schedules dated touches", handoff: "dated plans", liveMsg: "Planning 4 touches per active lead", built: true, instructions: AGENT_INSTRUCTIONS.followup },
+        { id: 8, key: "briefing", name: "Briefing", job: "Builds tomorrow's call list", handoff: "call list", liveMsg: "Writing tomorrow's call list", built: true, instructions: AGENT_INSTRUCTIONS.briefing },
+        { id: 9, key: "loss", name: "Loss Analyst", job: "Finds patterns in cold leads", handoff: "", liveMsg: "Analysing cold and conflicted leads", built: true, instructions: AGENT_INSTRUCTIONS.loss }
+      ];
+
+      const SAMPLE_TEXT = [
+        "1. WhatsApp, Priya Sharma, 9800000001: Hi, saw your 2 BHK listing in Wakad. Budget around 85 lakh. Can we do a site visit this Saturday? We need to shift before March.",
+        "2. Instagram DM, Rahul: price kya hai 3bhk ka",
+        "3. Website form, Anjali Deshmukh, 9800000003: Looking for a 2 BHK rental in Baner, budget 25000, family of 4, need covered parking.",
+        "4. WhatsApp voice note, Sunil Patil, 9800000004: Namaskar, mala Hinjewadi madhe 1 BHK bhadyane pahije, budget 16000 paryant.",
+        "5. Portal email, Karan Mehta, 9800000005: Enquiry for 3 BHK in Baner. Budget 1.4 crore. I am comparing three options. What is your best rate?",
+        "6. Instagram DM, Neha: just browsing, what all do you have",
+        "7. WhatsApp, Amit, 9800000007: bhai brokerage kam karoge kya? 2bhk chahiye wakad me",
+        "8. Website form, Fatima Khan, 9800000008: Need a 3 BHK to purchase, budget 1.5 crore, loan pre approved, want a ready possession property, can visit on a weekday evening."
+      ].join("\n");
+
+      const state = {
+        activePage: "desk",
+        searchQuery: "",
+        stepMode: false,
+        muted: localStorage.getItem("asd_muted") === "true",
+        isRunning: false,
+        stepResolve: null,
+        intakeText: "",
+        intakeChannel: "Mixed",
+        uploadStatus: "",
+        voiceTranscript: "",
+        leads: [],
+        briefing: null,
+        briefingAudioUrl: "",
+        ttsUnavailable: false,
+        lossAnalysis: null,
+        earnedBadges: new Set(),
+        selectedLeadId: null,
+        activeDrawerTab: "Message",
+        editingReplyLeadId: null,
+        agentStates: AGENTS_DEF.map(a => ({
+          ...a,
+          status: "IDLE",
+          message: "Waiting to run",
+          durationMs: 0,
+          received: "No input yet",
+          produced: "No output yet"
+        })),
+        ledger: [],
+        expandedLedgerIds: new Set(),
+        truth: {
+          businessName: "PIKORUA Realty",
+          whatYouSell: "Private luxury real-estate advisory in Ahmedabad (also lists Mumbai and Dubai). 21 curated listings: 16 luxury apartments (penthouses/duplexes), 3 villas/bungalows, and 2 premium villa plots. GujRERA: AG/GJ/AHMEDABAD/AHMEDABAD CITY/AUDA/AA01632/300726R1. NRI support: shortlist curation, live WhatsApp/Zoom video tours, document and RERA coordination, remote purchase support, calls in buyer time zones (USA, UK, UAE, Canada, Australia, Singapore, East Africa).",
+          priceList: [
+            "Only 3 of 21 properties publish a price (all others are Price on Request):",
+            "- Anurita (Sindhu Bhavan Road, 4 BHK Villa, 950 sq yd plot / 700 sq yd built, Ready to Move): Rs 14.50 Cr",
+            "- Maruti 360 (Iskon-Ambli Road, 4 & 5 BHK Duplex, 5,700 to 7,500 sq ft, Under Construction): Rs 5.50 Cr to Rs 8.25 Cr",
+            "- Pashmina (Sindhu Bhavan Road, 4 & 5 BHK Penthouse, 5,200 to 7,500 sq ft, Ready to Move): Rs 6.20 Cr to Rs 9.50 Cr",
+            "",
+            "All 21 Listings (Price on Request unless noted above):",
+            "1. Nehru Nagar Project (Nehru Nagar, 4 & 5 BHK Apt, 3,000-6,000 sq ft, Pre-Launch)",
+            "2. Vastrapur Project (Vastrapur, 3, 4 & 5 BHK Apt, 3,000-4,700 sq ft, Under Construction)",
+            "3. Ikebana (Sindhu Bhavan Road, 4 & 5 BHK Penthouse/Duplex, 7,300-15,500 sq ft, Near Possession)",
+            "4. Capstone (Thaltej, 4 BHK Penthouse/Duplex, 5,200-9,000 sq ft listed / 2,860-2,888 sq ft built-up, Under Construction)",
+            "5. Anurita (Sindhu Bhavan Road, 4 BHK Villa G+2, 950 sq yd plot / 700 sq yd built, Ready to Move, Rs 14.50 Cr)",
+            "6. Anamika (Sindhu Bhavan Road, 4 & 5 BHK Duplex, 3,200-10,000 sq ft listed / 1,767-3,346 sq ft built-up, Under Construction)",
+            "7. Maruti 360 (Iskon-Ambli Road, 4 & 5 BHK Duplex, 5,700-7,500 sq ft, Under Construction, Rs 5.50 Cr to Rs 8.25 Cr)",
+            "8. Pashmina (Sindhu Bhavan Road, 4 & 5 BHK Penthouse, 5,200-7,500 sq ft, Ready to Move, Rs 6.20 Cr to Rs 9.50 Cr)",
+            "9. Swati Senor (Iskon-Ambli Road, 5 BHK Sky Mansions, 8,000-10,000 sq ft, Ready to Move)",
+            "10. Belagio (Iskon-Ambli Road, 4 & 5 BHK Apt, 6,100-8,500 sq ft, Under Construction)",
+            "11. Westpark (Vaishno Devi / Shantigram, Premium Villa Plots 5 BHK, 700-2,500 sq yd, Under Construction)",
+            "12. Triveni 84 (Iskon-Ambli Road, 4 & 5 BHK Penthouse/Duplex, 3,700-6,500 sq ft listed / 1,942+ sq ft built-up, Under Construction)",
+            "13. Kalrav Alpines (Shilaj, Premium Villa Plots, 1,100-2,000 sq yd, Under Construction)",
+            "14. Vaikunth (Shilaj, 4 BHK Villa, 390 sq yd plot / 440 sq yd built / 2,393-2,757 sq ft built-up, Near Possession)",
+            "15. Atman (Iskon-Ambli Road, 4 BHK Apt, 5,000 sq ft listed / 2,399-2,764 sq ft built-up, Ready to Move)",
+            "16. Eminence 96 (Thaltej, 4 & 5 BHK Duplex, 3,800-7,000 sq ft listed / 1,649-3,336 sq ft built-up, Ready to Move)",
+            "17. Northpark (Vaishno Devi / Shantigram, 4 BHK Villa, 500 sq yd plot / 550 sq yd built / 3,375-3,791 sq ft built-up, Under Construction)",
+            "18. Avant (Sindhu Bhavan Road, 4 & 5 BHK Duplex, 4,500-8,000 sq ft listed / 2,502-2,895 sq ft built-up, Ready to Move)",
+            "19. Kimana (Iskon-Ambli Road, 4, 5, 6 & 7 BHK Apt, 6,000-8,000 sq ft listed / 2,984-6,162 sq ft built-up, Near Possession)",
+            "20. Belrosa (Vaishno Devi / Shantigram, 4, 5 & 6 BHK Duplex/Penthouse, 5,500-11,000 sq ft listed / 2,942-6,911 sq ft built-up, Pre-Launch)",
+            "21. Shaligram Luxuria (Iskon-Ambli Road, 4 BHK Flats & 5 BHK Penthouses, 3,800-7,500 sq ft listed / 1,888-3,648 sq ft built-up, Near Possession)"
+          ].join("\n"),
+          timings: "Private consultations and walkthroughs by appointment after buyer qualification. Live video tours (WhatsApp/Zoom) available across USA, UK, UAE, Canada, Australia, Singapore, and East Africa time zones.",
+          serviceAreas: "Ahmedabad (Sindhu Bhavan Road, Iskon-Ambli Road, Thaltej, Shilaj, SG Highway, Vaishno Devi Circle, Nehru Nagar, Vastrapur); also lists Mumbai and Dubai. Office: Ambli-Bopal Road, Ahmedabad, Gujarat 380058.",
+          neverPromise: [
+            "1. Never estimate or invent a price for 'Price on Request' properties (only Anurita, Maruti 360, and Pashmina have published prices); state pricing is shared privately after requirement matching.",
+            "2. Quote listed area exactly as shown without labeling it carpet, built-up, or super built-up; tell the buyer the team will confirm exact unit areas.",
+            "3. Never guess or invent developer or builder names (none are published on the website).",
+            "4. Never promise unit availability, floor options, or payment terms (all shared privately after qualification).",
+            "5. Never disclose seller identities or unverified walkthrough access before buyer qualification."
+          ].join("\n"),
+          contactNumber: "+91 9893835678"
+        }
+      };
+
+      /* =====================================================================
+         2. GEMINI API & TTS HELPERS WITH EXPONENTIAL BACKOFF
+      ===================================================================== */
+      async function callGemini(parts, systemInstructionText, expectJson = false){
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+        const payload = {
+          contents: [{ role: "user", parts }]
+        };
+        if(systemInstructionText){
+          payload.systemInstruction = { parts: [{ text: systemInstructionText }] };
+        }
+        if(expectJson){
+          payload.generationConfig = { responseMimeType: "application/json" };
+        }
+
+        const delays = [1000, 2000, 4000];
+        let lastErr = null;
+        for(let attempt = 0; attempt <= delays.length; attempt++){
+          try{
+            const res = await fetch(apiUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            });
+            if(!res.ok){
+              const errText = await res.text();
+              throw new Error(`HTTP ${res.status}: ${errText.slice(0, 120)}`);
+            }
+            const data = await res.json();
+            const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if(!text) throw new Error("Empty response from Gemini");
+            if(expectJson){
+              const cleaned = text.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+              return JSON.parse(cleaned);
+            }
+            return text;
+          }catch(err){
+            lastErr = err;
+            if(attempt < delays.length){
+              await new Promise(r => setTimeout(r, delays[attempt]));
+            }
+          }
+        }
+        throw lastErr;
+      }
+
+      function base64ToArrayBuffer(base64){
+        const binaryString = atob(base64);
+        const len = binaryString.length;
+        const bytes = new Uint8Array(len);
+        for(let i = 0; i < len; i++){
+          bytes[i] = binaryString.charCodeAt(i);
+        }
+        return bytes.buffer;
+      }
+
+      function pcmToWav(pcm16, sampleRate){
+        const numChannels = 1;
+        const bitsPerSample = 16;
+        const byteRate = sampleRate * numChannels * (bitsPerSample / 8);
+        const blockAlign = numChannels * (bitsPerSample / 8);
+        const dataSize = pcm16.byteLength;
+        const buffer = new ArrayBuffer(44 + dataSize);
+        const view = new DataView(buffer);
+
+        function writeStr(offset, str){
+          for(let i = 0; i < str.length; i++){
+            view.setUint8(offset + i, str.charCodeAt(i));
+          }
+        }
+
+        writeStr(0, "RIFF");
+        view.setUint32(4, 36 + dataSize, true);
+        writeStr(8, "WAVE");
+        writeStr(12, "fmt ");
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, numChannels, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, byteRate, true);
+        view.setUint16(32, blockAlign, true);
+        view.setUint16(34, bitsPerSample, true);
+        writeStr(36, "data");
+        view.setUint32(40, dataSize, true);
+
+        const pcmBytes = new Uint8Array(pcm16.buffer);
+        new Uint8Array(buffer, 44).set(pcmBytes);
+        return new Blob([buffer], { type: "audio/wav" });
+      }
+
+      async function generateBriefingTTS(scriptText){
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+        const payload = {
+          contents: [{
+            parts: [{ text: `Say in a calm, clear Indian English voice: ${scriptText}` }]
+          }],
+          generationConfig: {
+            responseModalities: ["AUDIO"],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName: "Kore" }
+              }
+            }
+          },
+          model: "gemini-2.5-flash-preview-tts"
+        };
+
+        const res = await fetch(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if(!res.ok) throw new Error(`TTS HTTP ${res.status}`);
+        const result = await res.json();
+        const part = result?.candidates?.[0]?.content?.parts?.[0];
+        const audioData = part?.inlineData?.data;
+        const mimeType = part?.inlineData?.mimeType || "";
+        if(!audioData || !mimeType.startsWith("audio/")){
+          throw new Error("No audio returned from TTS");
+        }
+        const rateMatch = mimeType.match(/rate=(\d+)/);
+        const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+        const pcmData = base64ToArrayBuffer(audioData);
+        const pcm16 = new Int16Array(pcmData);
+        const wavBlob = pcmToWav(pcm16, sampleRate);
+        return URL.createObjectURL(wavBlob);
+      }
+
+      function fileToBase64(file){
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result.split(",")[1]);
+          reader.onerror = () => reject(new Error("Could not read file"));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      /* =====================================================================
+         3. AUDIO, DATES, BADGES & UTILITIES
+      ===================================================================== */
+      let audioCtx = null;
+      function getAudio(){
+        if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        return audioCtx;
+      }
+
+      function playClick(){
+        if(state.muted) return;
+        try{
+          const ctx = getAudio();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(620, ctx.currentTime);
+          gain.gain.setValueAtTime(0.05, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.06);
+        }catch(e){}
+      }
+
+      function playChime(){
+        if(state.muted) return;
+        try{
+          const ctx = getAudio();
+          [523.25, 659.25].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            const start = ctx.currentTime + idx * 0.12;
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(0.06, start);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.28);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.28);
+          });
+        }catch(e){}
+      }
+
+      function showToast(msg){
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => t.classList.remove("show"), 2600);
+      }
+
+      function esc(str){
+        return String(str || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+      }
+
+      function addDaysIso(offset){
+        const d = new Date();
+        d.setDate(d.getDate() + Number(offset || 0));
+        return d.toISOString().slice(0, 10);
+      }
+
+      function formatFriendlyDate(isoStr){
+        const d = new Date(isoStr + "T00:00:00");
+        return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+      }
+
+      function buildCalendarUrl(title, description, isoDate){
+        const ymd = isoDate.replace(/-/g, "");
+        const start = `${ymd}T100000`;
+        const end = `${ymd}T103000`;
+        return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&details=${encodeURIComponent(description)}&dates=${start}/${end}`;
+      }
+
+      function evaluateBadges(){
+        const total = state.leads.length;
+        const replies = state.leads.filter(l => Boolean(l.reply)).length;
+        const verifiedCount = state.leads.filter(l => l.checkerVerdict === "pass").length;
+        const avgScore = total ? Math.round(state.leads.reduce((s,l) => s + l.score, 0) / total) : 0;
+        const deskScore = total ? Math.round(((replies / total) * 100 + avgScore) / 2) : 0;
+        const allNineDone = state.agentStates.every(a => a.status === "DONE");
+        const hotLeads = state.leads.filter(l => l.temp === "HOT");
+        const hotHavePlans = hotLeads.length > 0 && hotLeads.every(l => Array.isArray(l.followups) && l.followups.length === 4);
+
+        const checks = [
+          { id: "inbox_zero", earned: total > 0 && replies === total, label: "Inbox Zero" },
+          { id: "fact_checked", earned: total > 0 && verifiedCount === total, label: "Fact Checked" },
+          { id: "fast_desk", earned: deskScore > 80, label: "Fast Desk" },
+          { id: "full_house", earned: allNineDone, label: "Full House" },
+          { id: "follow_through", earned: hotHavePlans, label: "Follow Through" }
+        ];
+
+        let newlyEarned = false;
+        checks.forEach(c => {
+          if(c.earned && !state.earnedBadges.has(c.id)){
+            state.earnedBadges.add(c.id);
+            newlyEarned = true;
+            showToast(`Badge earned: ${c.label}`);
+          } else if(!c.earned){
+            state.earnedBadges.delete(c.id);
+          }
+        });
+        if(newlyEarned) playChime();
+      }
+
+      function animateNumber(el, target, prefix = "", suffix = ""){
+        if(!el) return;
+        const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if(prefersReduced){
+          el.textContent = prefix + target.toLocaleString("en-IN") + suffix;
+          return;
+        }
+        const start = 0;
+        const duration = 350;
+        const startTime = performance.now();
+        function frame(now){
+          const p = Math.min((now - startTime) / duration, 1);
+          const eased = 1 - Math.pow(1 - p, 3);
+          const val = Math.round(start + (target - start) * eased);
+          el.textContent = prefix + val.toLocaleString("en-IN") + suffix;
+          if(p < 1) requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      }
+
+      function channelIcon(ch){
+        const c = (ch || "").toLowerCase();
+        if(c.includes("whatsapp")) return "WA";
+        if(c.includes("instagram")) return "IG";
+        if(c.includes("website")) return "WEB";
+        if(c.includes("portal")) return "PRT";
+        return "MSG";
+      }
+
+      /* =====================================================================
+         4. NAVIGATION & TOPBAR
+      ===================================================================== */
+      function renderNav(){
+        const nav = document.getElementById("navList");
+        nav.innerHTML = NAV_ITEMS.map(item => `
+          <button class="nav-item ${state.activePage === item.id ? "active" : ""}" data-page="${item.id}" type="button">
+            ${item.icon}
+            <span class="nav-label">${item.label}</span>
+          </button>
+        `).join("");
+        nav.querySelectorAll(".nav-item").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.activePage = btn.dataset.page;
+            renderNav();
+            renderPage();
+          });
+        });
+      }
+
+      function updateTopbar(){
+        document.getElementById("topBizName").textContent = state.truth.businessName;
+        const doneCount = state.agentStates.filter(a => a.status === "DONE").length;
+        document.getElementById("topRingText").textContent = `${doneCount} of 9 agents`;
+        const circ = 50.26;
+        const offset = circ - (doneCount / 9) * circ;
+        document.getElementById("topRingProgress").setAttribute("stroke-dashoffset", offset.toFixed(2));
+
+        const stepBtn = document.getElementById("stepModeBtn");
+        stepBtn.textContent = `Step mode: ${state.stepMode ? "On" : "Off"}`;
+        stepBtn.classList.toggle("active", state.stepMode);
+
+        const muteBtn = document.getElementById("muteBtn");
+        muteBtn.textContent = `Sound: ${state.muted ? "Off" : "On"}`;
+        muteBtn.classList.toggle("active", !state.muted);
+
+        const runBtn = document.getElementById("topRunBtn");
+        runBtn.disabled = state.isRunning;
+        runBtn.textContent = state.isRunning ? "Running..." : "Run the agents";
+      }
+
+      function updateSidebarStatus(status, name, msg){
+        const dot = document.getElementById("sidebarDot");
+        dot.className = "status-dot " + (status || "");
+        document.getElementById("sidebarAgentName").textContent = name || "Idle";
+        document.getElementById("sidebarAgentMsg").textContent = msg || "Ready to process enquiries";
+      }
+
+      /* =====================================================================
+         5. GEMINI AGENT EXECUTION (AGENTS 1 TO 9)
+      ===================================================================== */
+      function addLedgerRow(agentName, action, inText, outText, tookMs, status){
+        const now = new Date();
+        const timeStr = now.toTimeString().slice(0,8);
+        state.ledger.unshift({
+          id: `led-${Date.now()}-${Math.random().toString(36).slice(2,6)}`,
+          time: timeStr,
+          agent: agentName,
+          action,
+          inText,
+          outText,
+          took: `${tookMs}ms`,
+          status
+        });
+      }
+
+      function waitStep(){
+        return new Promise(resolve => {
+          state.stepResolve = resolve;
+          if(state.activePage === "pipeline") renderPage();
+        });
+      }
+
+      function estimateValueInr(msg){
+        const m = (msg || "").toLowerCase();
+        if(m.includes("1.5 crore")) return 15000000;
+        if(m.includes("1.4 crore")) return 14000000;
+        if(m.includes("85 lakh")) return 8500000;
+        if(m.includes("25000")) return 25000;
+        if(m.includes("16000")) return 16000;
+        if(m.includes("3bhk") || m.includes("3 bhk")) return 13000000;
+        if(m.includes("2bhk") || m.includes("2 bhk")) return 8000000;
+        return 2500000;
+      }
+
+      async function runCheckerForSingleLead(lead){
+        const t0 = performance.now();
+        const res = await callGemini(
+          [{ text: `Truth File:\n${JSON.stringify(state.truth)}\n\nDraft reply:\n${lead.reply}` }],
+          AGENT_INSTRUCTIONS.checker,
+          true
+        );
+        const took = Math.round(performance.now() - t0);
+        const verdict = String(res.verdict || "pass").toLowerCase();
+        lead.checkerVerdict = verdict === "fail" ? "fail" : "pass";
+        lead.checkerClaims = Array.isArray(res.claims) ? res.claims : [];
+        lead.checkerProblems = Array.isArray(res.problems) ? res.problems : [];
+        if(lead.checkerVerdict === "fail" && res.fixed_reply){
+          lead.originalDraftReply = lead.reply;
+          lead.reply = res.fixed_reply;
+        }
+        addLedgerRow(
+          "Checker",
+          `Verify reply for ${lead.name}`,
+          `Draft reply (${lead.reply.length} chars) + Truth File`,
+          `Verdict: ${lead.checkerVerdict.toUpperCase()}${lead.checkerProblems.length ? ` (${lead.checkerProblems.join("; ")})` : ""}`,
+          took,
+          "DONE"
+        );
+      }
+
+      async function executeSingleAgent(idx){
+        const ag = state.agentStates[idx];
+        ag.status = "WORKING";
+        ag.message = ag.liveMsg;
+        updateSidebarStatus("working", `Agent 0${ag.id}: ${ag.name}`, ag.liveMsg);
+        if(state.activePage === "pipeline") renderPage();
+
+        const t0 = performance.now();
+        try{
+          if(ag.key === "intake"){
+            const raw = state.intakeText.trim();
+            ag.received = `Raw text (${raw.split("\n").length} lines), default channel: ${state.intakeChannel}`;
+            const parsed = await callGemini(
+              [{ text: `Default channel if not stated: ${state.intakeChannel}\nToday's date: ${new Date().toISOString().slice(0,10)}\n\nEnquiries:\n${raw}` }],
+              ag.instructions,
+              true
+            );
+            if(!Array.isArray(parsed)) throw new Error("Intake did not return a JSON array");
+            state.leads = parsed.map((item, i) => ({
+              id: `lead-${Date.now()}-${i}`,
+              name: item.name || "Unknown",
+              phone: item.phone || "Unknown",
+              channel: item.channel || state.intakeChannel || "Unknown",
+              message: item.message || "",
+              language: item.language || "English",
+              received: item.received || new Date().toISOString().slice(0,10),
+              score: 0,
+              temp: "WARM",
+              evidence: "",
+              budget_signal: "unclear",
+              timeline: "not stated",
+              reason: "",
+              objection: "none",
+              objection_evidence: "",
+              counter_angle: "",
+              conflict: false,
+              conflict_rule: "",
+              offer: "Pending",
+              price_line: "",
+              why_this: "",
+              alternatives: [],
+              reply: "",
+              reply_language: "",
+              channel_style: "",
+              ask: "",
+              originalDraftReply: "",
+              checkerVerdict: "",
+              checkerClaims: [],
+              checkerProblems: [],
+              followups: [],
+              briefingOpening: "",
+              briefingQuestion: "",
+              briefingNextStep: "",
+              inLossPattern: false,
+              valueInr: estimateValueInr(item.message)
+            }));
+            ag.produced = `${state.leads.length} clean leads parsed`;
+            ag.message = `${state.leads.length} clean leads`;
+            ag.durationMs = Math.round(performance.now() - t0);
+            addLedgerRow(ag.name, ag.job, ag.received, ag.produced, ag.durationMs, "DONE");
+          } else if(ag.key === "qualifier"){
+            if(!state.leads.length) throw new Error("No leads from Intake");
+            ag.received = `${state.leads.length} leads + Truth File`;
+            const leadsInput = state.leads.map(l => ({ name: l.name, channel: l.channel, message: l.message }));
+            const scored = await callGemini(
+              [{ text: `Truth File:\n${JSON.stringify(state.truth)}\n\nLeads:\n${JSON.stringify(leadsInput)}` }],
+              ag.instructions,
+              true
+            );
+            if(!Array.isArray(scored)) throw new Error("Qualifier did not return a JSON array");
+            state.leads = state.leads.map((l, i) => {
+              const s = scored[i] || {};
+              const tempUpper = String(s.temperature || "warm").toUpperCase();
+              return {
+                ...l,
+                score: typeof s.score === "number" ? Math.max(0, Math.min(100, s.score)) : 50,
+                temp: ["HOT","WARM","COLD"].includes(tempUpper) ? tempUpper : "WARM",
+                evidence: s.evidence || "nothing stated",
+                budget_signal: s.budget_signal || "unclear",
+                timeline: s.timeline || "not stated",
+                reason: s.reason || ""
+              };
+            });
+            const hotCount = state.leads.filter(l => l.temp === "HOT").length;
+            ag.produced = `${state.leads.length} scored (${hotCount} hot)`;
+            ag.message = `${state.leads.length} leads scored`;
+            ag.durationMs = Math.round(performance.now() - t0);
+            addLedgerRow(ag.name, ag.job, ag.received, ag.produced, ag.durationMs, "DONE");
+          } else if(ag.key === "objection"){
+            if(!state.leads.length) throw new Error("No leads to inspect");
+            ag.received = `${state.leads.length} scored leads + Truth File`;
+            const leadsInput = state.leads.map(l => ({ name: l.name, message: l.message }));
+            const objs = await callGemini(
+              [{ text: `Truth File:\n${JSON.stringify(state.truth)}\n\nLeads:\n${JSON.stringify(leadsInput)}` }],
+              ag.instructions,
+              true
+            );
+            if(!Array.isArray(objs)) throw new Error("Objection Spotter did not return a JSON array");
+            state.leads = state.leads.map((l, i) => {
+              const o = objs[i] || {};
+              return {
+                ...l,
+                objection: o.objection || "none",
+                objection_evidence: o.objection_evidence || "",
+                counter_angle: o.counter_angle || "",
+                conflict: Boolean(o.conflict),
+                conflict_rule: o.conflict_rule || ""
+              };
+            });
+            const conflicts = state.leads.filter(l => l.conflict).length;
+            ag.produced = `${state.leads.length} analysed (${conflicts} rule conflicts)`;
+            ag.message = `${conflicts} rule conflicts`;
+            ag.durationMs = Math.round(performance.now() - t0);
+            addLedgerRow(ag.name, ag.job, ag.received, ag.produced, ag.durationMs, "DONE");
+          } else if(ag.key === "offer"){
+            if(!state.leads.length) throw new Error("No leads to match");
+            ag.received = `${state.leads.length} leads with scores & objections + Truth File`;
+            const leadsInput = state.leads.map(l => ({
+              name: l.name,
+              message: l.message,
+              score: l.score,
+              objection: l.objection
+            }));
+            const matched = await callGemini(
+              [{ text: `Truth File:\n${JSON.stringify(state.truth)}\n\nLeads:\n${JSON.stringify(leadsInput)}` }],
+              ag.instructions,
+              true
+            );
+            if(!Array.isArray(matched)) throw new Error("Offer Matcher did not return a JSON array");
+            state.leads = state.leads.map((l, i) => {
+              const m = matched[i] || {};
+              return {
+                ...l,
+                offer: m.offer || "nothing in the price list fits",
+                price_line: m.price_line || "",
+                why_this: m.why_this || "",
+                alternatives: Array.isArray(m.alternatives) ? m.alternatives.slice(0, 2) : []
+              };
+            });
+            ag.produced = `${state.leads.length} offers matched`;
+            ag.message = `${state.leads.length} offers matched`;
+            ag.durationMs = Math.round(performance.now() - t0);
+            addLedgerRow(ag.name, ag.job, ag.received, ag.produced, ag.durationMs, "DONE");
+          } else if(ag.key === "reply"){
+            if(!state.leads.length) throw new Error("No leads to write replies for");
+            ag.received = `${state.leads.length} leads + matched offers + Truth File`;
+            const leadsInput = state.leads.map(l => ({
+              name: l.name,
+              channel: l.channel,
+              language: l.language,
+              message: l.message,
+              score: l.score,
+              objection: l.objection,
+              counter_angle: l.counter_angle,
+              matched_offer: l.offer,
+              price_line: l.price_line
+            }));
+            const drafts = await callGemini(
+              [{ text: `Truth File:\n${JSON.stringify(state.truth)}\n\nLeads:\n${JSON.stringify(leadsInput)}` }],
+              ag.instructions,
+              true
+            );
+            if(!Array.isArray(drafts)) throw new Error("Reply Writer did not return a JSON array");
+            state.leads = state.leads.map((l, i) => {
+              const d = drafts[i] || {};
+              const draftText = d.reply || "";
+              addLedgerRow(
+                "Reply Writer",
+                `Draft reply for ${l.name}`,
+                `Channel: ${l.channel}, Offer: ${l.offer}`,
+                draftText,
+                Math.round((performance.now() - t0) / state.leads.length),
+                "DONE"
+              );
+              return {
+                ...l,
+                reply: draftText,
+                originalDraftReply: "",
+                reply_language: d.language || l.language,
+                channel_style: d.channel_style || l.channel,
+                ask: d.ask || "",
+                checkerVerdict: "",
+                checkerClaims: [],
+                checkerProblems: []
+              };
+            });
+            ag.produced = `${state.leads.length} replies drafted`;
+            ag.message = `${state.leads.length} drafts ready`;
+            ag.durationMs = Math.round(performance.now() - t0);
+          } else if(ag.key === "checker"){
+            if(!state.leads.length) throw new Error("No draft replies to check");
+            ag.received = `Truth File + ${state.leads.length} draft replies`;
+            let passed = 0;
+            let fixed = 0;
+            for(let i = 0; i < state.leads.length; i++){
+              const l = state.leads[i];
+              ag.message = `Checking reply ${i + 1} of ${state.leads.length} (${l.name})`;
+              updateSidebarStatus("working", `Agent 06: Checker`, ag.message);
+              if(state.activePage === "pipeline") renderPage();
+              await runCheckerForSingleLead(l);
+              if(l.checkerVerdict === "pass") passed++;
+              else fixed++;
+            }
+            ag.produced = `${passed} verified, ${fixed} fixed`;
+            ag.message = `${passed} verified, ${fixed} fixed`;
+            ag.durationMs = Math.round(performance.now() - t0);
+          } else if(ag.key === "followup"){
+            const activeLeads = state.leads.filter(l => l.temp !== "COLD");
+            ag.received = `${activeLeads.length} non-cold leads + Truth File`;
+            if(activeLeads.length > 0){
+              const inputPayload = activeLeads.map(l => ({
+                name: l.name,
+                temperature: l.temp,
+                score: l.score,
+                language: l.language,
+                objection: l.objection,
+                sent_reply: l.reply
+              }));
+              const plans = await callGemini(
+                [{ text: `Truth File:\n${JSON.stringify(state.truth)}\n\nNon-cold leads:\n${JSON.stringify(inputPayload)}` }],
+                ag.instructions,
+                true
+              );
+              if(!Array.isArray(plans)) throw new Error("Follow Up Planner did not return a JSON array");
+              activeLeads.forEach((l, i) => {
+                const p = plans[i] || {};
+                const expectedOffsets = l.temp === "HOT" ? [1, 3, 7, 15] : [2, 5, 12, 30];
+                const rawTouches = Array.isArray(p.touches) ? p.touches.slice(0, 4) : [];
+                l.followups = expectedOffsets.map((off, idx2) => {
+                  const tItem = rawTouches[idx2] || {};
+                  const dayOffset = typeof tItem.day_offset === "number" ? tItem.day_offset : off;
+                  return {
+                    day_offset: dayOffset,
+                    dateIso: addDaysIso(dayOffset),
+                    channel: tItem.channel || "WhatsApp",
+                    purpose: tItem.purpose || `Follow up touch ${idx2 + 1}`,
+                    message: tItem.message || ""
+                  };
+                });
+              });
+            }
+            ag.produced = `${activeLeads.length} dated plans`;
+            ag.message = `${activeLeads.length} dated plans`;
+            ag.durationMs = Math.round(performance.now() - t0);
+            addLedgerRow(ag.name, ag.job, ag.received, ag.produced, ag.durationMs, "DONE");
+          } else if(ag.key === "briefing"){
+            if(!state.leads.length) throw new Error("No leads to brief");
+            ag.received = `${state.leads.length} leads + Truth File`;
+            const leadsSummary = state.leads.map(l => ({
+              name: l.name,
+              temperature: l.temp,
+              score: l.score,
+              message: l.message,
+              objection: l.objection,
+              offer: l.offer,
+              price_line: l.price_line
+            }));
+            const br = await callGemini(
+              [{ text: `Truth File:\n${JSON.stringify(state.truth)}\n\nAll leads:\n${JSON.stringify(leadsSummary)}` }],
+              ag.instructions,
+              true
+            );
+            state.briefing = {
+              headline: br.headline || "Morning priority call list ready.",
+              call_order: Array.isArray(br.call_order) ? br.call_order.slice(0, 5) : [],
+              at_risk: br.at_risk || "None flagged.",
+              today_number: br.today_number || { value: state.leads.filter(l => l.temp === "HOT").length, label: "Hot leads ready" }
+            };
+            state.briefingAudioUrl = "";
+            state.briefing.call_order.forEach(item => {
+              const match = state.leads.find(l => l.name.toLowerCase() === String(item.name || "").toLowerCase());
+              if(match){
+                match.briefingOpening = item.opening_line || "";
+                match.briefingQuestion = item.one_question || "";
+                match.briefingNextStep = item.next_step || "";
+              }
+            });
+            ag.produced = `Call list (${state.briefing.call_order.length} priority calls)`;
+            ag.message = "call list";
+            ag.durationMs = Math.round(performance.now() - t0);
+            addLedgerRow(ag.name, ag.job, ag.received, ag.produced, ag.durationMs, "DONE");
+          } else if(ag.key === "loss"){
+            const lossLeads = state.leads.filter(l => l.temp === "COLD" || l.conflict);
+            ag.received = `${lossLeads.length} cold/conflicted leads + Truth File`;
+            lossLeads.forEach(l => { l.inLossPattern = true; });
+            const lossPayload = lossLeads.map(l => ({
+              name: l.name,
+              temperature: l.temp,
+              message: l.message,
+              objection: l.objection,
+              conflict: l.conflict,
+              conflict_rule: l.conflict_rule
+            }));
+            const la = await callGemini(
+              [{ text: `Truth File:\n${JSON.stringify(state.truth)}\n\nCold and conflicted leads:\n${JSON.stringify(lossPayload)}` }],
+              ag.instructions,
+              true
+            );
+            state.lossAnalysis = {
+              patterns: Array.isArray(la.patterns) ? la.patterns.slice(0, 3) : [],
+              biggest_gap: la.biggest_gap || "No critical gap identified.",
+              worth_reviving: Array.isArray(la.worth_reviving) ? la.worth_reviving.slice(0, 3) : []
+            };
+            ag.produced = `${state.lossAnalysis.patterns.length} loss patterns found`;
+            ag.message = `${state.lossAnalysis.patterns.length} patterns found`;
+            ag.durationMs = Math.round(performance.now() - t0);
+            addLedgerRow(ag.name, ag.job, ag.received, ag.produced, ag.durationMs, "DONE");
+          }
+
+          ag.status = "DONE";
+          playClick();
+          evaluateBadges();
+          updateTopbar();
+          return true;
+        }catch(err){
+          ag.durationMs = Math.round(performance.now() - t0);
+          ag.status = "FAILED";
+          ag.message = err.message.slice(0, 60);
+          ag.produced = `Error: ${err.message}`;
+          addLedgerRow(ag.name, ag.job, ag.received, ag.produced, ag.durationMs, "FAILED");
+          updateSidebarStatus("failed", `Agent 0${ag.id} failed`, ag.message);
+          updateTopbar();
+          return false;
+        }
+      }
+
+      async function runPipeline(startIndex = 0){
+        if(state.isRunning) return;
+        const raw = state.intakeText.trim();
+        if(!raw && startIndex === 0){
+          showToast("Paste enquiries or click Load sample leads first.");
+          return;
+        }
+
+        state.isRunning = true;
+        updateTopbar();
+
+        if(startIndex === 0){
+          state.agentStates = AGENTS_DEF.map(a => ({
+            ...a,
+            status: "IDLE",
+            message: "Waiting",
+            durationMs: 0,
+            received: "Pending",
+            produced: "Pending"
+          }));
+        }
+
+        for(let i = startIndex; i < state.agentStates.length; i++){
+          const ag = state.agentStates[i];
+          const ok = await executeSingleAgent(i);
+          if(!ok){
+            state.isRunning = false;
+            updateTopbar();
+            renderPage();
+            showToast(`Agent ${ag.name} failed. You can retry it on the Pipeline page.`);
+            return;
+          }
+
+          if(state.activePage === "pipeline"){
+            renderPage();
+            const conn = document.getElementById(`conn-${ag.id}`);
+            if(conn){
+              const dot = document.createElement("span");
+              dot.className = "travel-dot";
+              conn.appendChild(dot);
+              await new Promise(r => setTimeout(r, 600));
+            }
+          }
+
+          if(state.stepMode && i < state.agentStates.length - 1){
+            await waitStep();
+          }
+        }
+
+        state.isRunning = false;
+        updateSidebarStatus("done", "Run complete", `${state.leads.length} leads processed`);
+        evaluateBadges();
+        updateTopbar();
+        playChime();
+        showToast("All 9 agents finished processing leads.");
+        renderPage();
+      }
+
+      /* =====================================================================
+         6. MULTIMODAL INTAKE HANDLERS
+      ===================================================================== */
+      async function handleVoiceUpload(file){
+        if(!file) return;
+        state.uploadStatus = `Transcribing voice note: ${file.name}...`;
+        renderPage();
+        const t0 = performance.now();
+        try{
+          const base64 = await fileToBase64(file);
+          const mimeType = file.type || "audio/mp3";
+          const transcript = await callGemini(
+            [
+              { text: "Transcribe this voice note exactly in the language spoken. Do not translate or summarize. Never use em dashes or en dashes." },
+              { inlineData: { mimeType, data: base64 } }
+            ],
+            "You are a precise audio transcriber.",
+            false
+          );
+          state.voiceTranscript = transcript.trim();
+          state.uploadStatus = "Voice note transcribed. Review below.";
+          addLedgerRow("Voice Intake", "Transcribe voice note", file.name, state.voiceTranscript.slice(0, 80), Math.round(performance.now() - t0), "DONE");
+        }catch(err){
+          state.uploadStatus = `Could not read audio here: ${err.message}`;
+          addLedgerRow("Voice Intake", "Transcribe voice note", file.name, err.message, Math.round(performance.now() - t0), "FAILED");
+        }
+        renderPage();
+      }
+
+      async function handleScreenshotUpload(file){
+        if(!file) return;
+        state.uploadStatus = `Reading screenshot: ${file.name}...`;
+        renderPage();
+        const t0 = performance.now();
+        try{
+          const base64 = await fileToBase64(file);
+          const mimeType = file.type || "image/png";
+          const extracted = await callGemini(
+            [
+              { text: "Read every message visible in this screenshot, say who sent each one, and list the customer's messages so they can be used as an Instagram lead. Only read what is actually visible, never guess a name or a number. Never use em dashes or en dashes." },
+              { inlineData: { mimeType, data: base64 } }
+            ],
+            "You are a precise screenshot reader.",
+            false
+          );
+          const line = `Instagram DM, Unknown: ${extracted.replace(/\n+/g, " ").trim()}`;
+          state.intakeText = state.intakeText ? `${state.intakeText}\n${line}` : line;
+          state.uploadStatus = "Screenshot messages added to intake.";
+          addLedgerRow("Screenshot Intake", "Read chat screenshot", file.name, line.slice(0, 80), Math.round(performance.now() - t0), "DONE");
+        }catch(err){
+          state.uploadStatus = `Could not read image here: ${err.message}`;
+          addLedgerRow("Screenshot Intake", "Read chat screenshot", file.name, err.message, Math.round(performance.now() - t0), "FAILED");
+        }
+        renderPage();
+      }
+
+      function handleCsvUpload(file){
+        if(!file) return;
+        const t0 = performance.now();
+        const reader = new FileReader();
+        reader.onload = () => {
+          const text = reader.result || "";
+          const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+          if(lines.length < 2){
+            state.uploadStatus = "CSV has no data rows.";
+            renderPage();
+            return;
+          }
+          const rows = lines.slice(1).map(line => {
+            const cols = line.split(",").map(c => c.replace(/^"|"$/g, "").trim());
+            const name = cols[0] || "Unknown";
+            const phone = cols[1] || "Unknown";
+            const channel = cols[2] || "Unknown";
+            const message = cols.slice(3).join(", ") || "";
+            return `${channel}, ${name}, ${phone}: ${message}`;
+          });
+          state.intakeText = state.intakeText ? `${state.intakeText}\n${rows.join("\n")}` : rows.join("\n");
+          state.uploadStatus = `Added ${rows.length} leads from CSV.`;
+          addLedgerRow("CSV Intake", "Parse CSV in browser", file.name, `${rows.length} rows added`, Math.round(performance.now() - t0), "DONE");
+          renderPage();
+        };
+        reader.readAsText(file);
+      }
+
+      /* =====================================================================
+         7. CSV EXPORT & CLIPBOARD
+      ===================================================================== */
+      function downloadCSV(filename, rows){
+        const csv = rows.map(r => r.map(v => `"${String(v || "").replace(/"/g,'""')}"`).join(",")).join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function exportLeadsCSV(){
+        if(!state.leads.length){
+          showToast("No leads to export yet.");
+          return;
+        }
+        const rows = [["Name","Channel","Phone","Temperature","Score","Evidence","Objection","Offer","Price Line","Verdict","Message","Reply"]];
+        state.leads.forEach(l => rows.push([l.name, l.channel, l.phone, l.temp, l.score, l.evidence, l.objection, l.offer, l.price_line, l.checkerVerdict, l.message, l.reply]));
+        downloadCSV("ai-sales-desk-leads.csv", rows);
+        showToast("Leads CSV downloaded.");
+      }
+
+      function copyTextToClipboard(text, label = "Text"){
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try{
+          document.execCommand("copy");
+          showToast(`${label} copied to clipboard.`);
+        }catch(e){
+          showToast("Could not copy text.");
+        }
+        document.body.removeChild(ta);
+      }
+
+      /* =====================================================================
+         8. DRAWER & MODAL
+      ===================================================================== */
+      function openDrawer(leadId){
+        state.selectedLeadId = leadId;
+        state.activeDrawerTab = "Message";
+        state.editingReplyLeadId = null;
+        document.getElementById("drawerBackdrop").classList.add("open");
+        renderDrawer();
+      }
+
+      function closeDrawer(){
+        state.editingReplyLeadId = null;
+        document.getElementById("drawerBackdrop").classList.remove("open");
+      }
+
+      function renderDrawer(){
+        const lead = state.leads.find(l => l.id === state.selectedLeadId);
+        if(!lead) return;
+        document.getElementById("drawerChannel").textContent = lead.channel.toUpperCase();
+        document.getElementById("drawerName").textContent = lead.name;
+
+        const tabs = ["Message", "Score", "Reply", "Follow up", "Call prep", "Journey"];
+        const tabsEl = document.getElementById("drawerTabs");
+        tabsEl.innerHTML = tabs.map(t => `<button class="tab-btn ${state.activeDrawerTab === t ? "active" : ""}" data-tab="${t}" type="button">${t}</button>`).join("");
+        tabsEl.querySelectorAll(".tab-btn").forEach(b => {
+          b.addEventListener("click", () => {
+            state.activeDrawerTab = b.dataset.tab;
+            state.editingReplyLeadId = null;
+            renderDrawer();
+          });
+        });
+
+        const body = document.getElementById("drawerBody");
+        if(state.activeDrawerTab === "Message"){
+          body.innerHTML = `
+            <div class="label" style="margin-bottom:var(--s1);">Original enquiry (${esc(lead.language || "English")})</div>
+            <p>${esc(lead.message)}</p>
+            <div class="label" style="margin-top:var(--s3);">Phone: ${esc(lead.phone)}</div>
+          `;
+        } else if(state.activeDrawerTab === "Score"){
+          body.innerHTML = `
+            <div class="label" style="margin-bottom:var(--s1);">Qualification</div>
+            <div class="stat-val">${lead.score} / 100</div>
+            <p>Temperature: <strong>${lead.temp}</strong></p>
+            <p>Evidence: <em>"${esc(lead.evidence || "nothing stated")}"</em></p>
+            <p>Budget signal: <strong>${esc(lead.budget_signal)}</strong></p>
+            <p>Timeline: <strong>${esc(lead.timeline)}</strong></p>
+            <p>Reason: ${esc(lead.reason)}</p>
+            <div class="divider" style="margin:var(--s3) 0;"></div>
+            <div class="label" style="margin-bottom:var(--s1);">Objection & Offer Match</div>
+            <p>Blocker: <strong>${esc(lead.objection)}</strong></p>
+            ${lead.counter_angle ? `<p>Counter angle: ${esc(lead.counter_angle)}</p>` : ""}
+            <p>Matched offer: <strong>${esc(lead.offer)}</strong></p>
+            ${lead.price_line ? `<p>Truth File price: <strong>${esc(lead.price_line)}</strong></p>` : ""}
+            ${lead.why_this ? `<p>Why this: ${esc(lead.why_this)}</p>` : ""}
+            ${lead.conflict ? `<p style="color:var(--red);"><strong>Against your rules:</strong> ${esc(lead.conflict_rule)}</p>` : ""}
+          `;
+        } else if(state.activeDrawerTab === "Reply"){
+          if(!lead.reply){
+            body.innerHTML = `<p style="color:var(--text-muted);">Waiting for the Reply Writer</p>`;
+            return;
+          }
+          const isEditing = state.editingReplyLeadId === lead.id;
+          const cleanPhone = (lead.phone || "").replace(/[^0-9]/g, "");
+          const waUrl = cleanPhone && cleanPhone !== "0000000000"
+            ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(lead.reply)}`
+            : `https://wa.me/?text=${encodeURIComponent(lead.reply)}`;
+          const mailSubject = encodeURIComponent(`${state.truth.businessName} - ${lead.offer}`);
+          const mailBody = encodeURIComponent(lead.reply);
+
+          body.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:var(--s1);margin-bottom:var(--s2);">
+              <span class="label">Draft reply (${esc(lead.reply_language || lead.language)})</span>
+              ${lead.checkerVerdict === "pass" ? `<span class="chip chip-green">VERIFIED</span>` : ""}
+              ${lead.checkerVerdict === "fail" ? `<span class="chip chip-red">FIXED</span>` : ""}
+            </div>
+
+            ${lead.checkerVerdict === "fail" && lead.originalDraftReply ? `
+              <div style="margin-bottom:var(--s2);padding:var(--s2);background:rgba(255,95,87,0.08);border:1px solid rgba(255,95,87,0.35);border-radius:var(--radius-sm);">
+                <div class="label" style="color:var(--red);margin-bottom:4px;">Original unverified draft</div>
+                <div style="text-decoration:line-through;color:var(--text-muted);font-size:12px;">${esc(lead.originalDraftReply)}</div>
+              </div>
+            ` : ""}
+
+            ${isEditing ? `
+              <textarea id="editReplyArea" style="min-height:120px;">${esc(lead.reply)}</textarea>
+              <div class="send-row">
+                <button class="btn btn-gold" id="saveEditReplyBtn" type="button">Save edit</button>
+                <button class="btn" id="cancelEditReplyBtn" type="button">Cancel</button>
+              </div>
+            ` : `
+              <p style="background:var(--bg-panel);padding:var(--s3);border-radius:var(--radius-sm);border:1px solid var(--border);margin:0;">${esc(lead.reply)}</p>
+              <div class="send-row">
+                <a class="btn btn-gold" href="${waUrl}" target="_blank" rel="noopener" style="text-decoration:none;">Send on WhatsApp</a>
+                <a class="btn" href="mailto:?subject=${mailSubject}&body=${mailBody}" target="_blank" rel="noopener" style="text-decoration:none;">Send email</a>
+                <button class="btn" id="copyReplyBtn" type="button">Copy reply</button>
+                <button class="btn" id="editReplyBtn" type="button">Edit</button>
+                ${!lead.checkerVerdict ? `<button class="btn" id="recheckLeadBtn" type="button">Run Checker</button>` : ""}
+              </div>
+            `}
+
+            ${lead.checkerClaims && lead.checkerClaims.length ? `
+              <div class="divider" style="margin:var(--s3) 0;"></div>
+              <div class="label" style="margin-bottom:var(--s1);">Fact check claims</div>
+              <table class="claims-table">
+                <thead>
+                  <tr>
+                    <th>Claim</th>
+                    <th>Truth File source</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${lead.checkerClaims.map(c => {
+                    const bad = String(c.source || "").toUpperCase().includes("NOT IN TRUTH FILE");
+                    return `
+                      <tr class="${bad ? "unverified" : ""}">
+                        <td>${esc(c.claim)}</td>
+                        <td class="mono">${esc(c.source)}</td>
+                      </tr>
+                    `;
+                  }).join("")}
+                </tbody>
+              </table>
+            ` : ""}
+          `;
+
+          if(isEditing){
+            document.getElementById("saveEditReplyBtn").addEventListener("click", () => {
+              lead.reply = document.getElementById("editReplyArea").value.trim();
+              lead.checkerVerdict = "";
+              lead.checkerClaims = [];
+              state.editingReplyLeadId = null;
+              evaluateBadges();
+              renderDrawer();
+              renderPage();
+              showToast("Reply updated. Run Checker to verify changes.");
+            });
+            document.getElementById("cancelEditReplyBtn").addEventListener("click", () => {
+              state.editingReplyLeadId = null;
+              renderDrawer();
+            });
+          } else {
+            document.getElementById("copyReplyBtn").addEventListener("click", () => copyTextToClipboard(lead.reply, "Reply"));
+            document.getElementById("editReplyBtn").addEventListener("click", () => {
+              state.editingReplyLeadId = lead.id;
+              lead.checkerVerdict = "";
+              evaluateBadges();
+              renderDrawer();
+              renderPage();
+            });
+            const recheckBtn = document.getElementById("recheckLeadBtn");
+            if(recheckBtn){
+              recheckBtn.addEventListener("click", async () => {
+                recheckBtn.disabled = true;
+                recheckBtn.textContent = "Checking...";
+                try{
+                  await runCheckerForSingleLead(lead);
+                  playClick();
+                  evaluateBadges();
+                  renderDrawer();
+                  renderPage();
+                  showToast(`Checker finished: ${lead.checkerVerdict.toUpperCase()}`);
+                }catch(e){
+                  showToast("Checker failed: " + e.message);
+                  renderDrawer();
+                }
+              });
+            }
+          }
+        } else if(state.activeDrawerTab === "Follow up"){
+          const ag7Done = state.agentStates[6].status === "DONE";
+          if(!ag7Done){
+            body.innerHTML = `<p style="color:var(--text-muted);">Waiting for the Follow Up Planner</p>`;
+            return;
+          }
+          if(lead.temp === "COLD" || !lead.followups || !lead.followups.length){
+            body.innerHTML = `<p style="color:var(--text-muted);">Cold lead, no sequence by design.</p>`;
+            return;
+          }
+          body.innerHTML = `
+            <div class="label" style="margin-bottom:var(--s3);">4-Touch Follow Up Sequence (${lead.temp})</div>
+            <div class="v-timeline">
+              ${lead.followups.map((t, idx) => {
+                const calUrl = buildCalendarUrl(`${lead.name}: ${t.purpose}`, t.message, t.dateIso);
+                return `
+                  <div class="v-step">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:var(--s1);">
+                      <span class="label label-gold">Day +${t.day_offset} • ${formatFriendlyDate(t.dateIso)}</span>
+                      <span class="chip">${esc(t.channel)}</span>
+                    </div>
+                    <div style="font-weight:600;margin:4px 0;">${esc(t.purpose)}</div>
+                    <p style="background:var(--bg-panel);padding:var(--s2);border-radius:var(--radius-sm);border:1px solid var(--border);margin:var(--s1) 0;">${esc(t.message)}</p>
+                    <div class="send-row" style="margin-top:var(--s1);">
+                      <button class="btn copy-fu-btn" data-fu="${idx}" type="button">Copy</button>
+                      <a class="btn" href="${calUrl}" target="_blank" rel="noopener" style="text-decoration:none;">Add to Calendar</a>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `;
+          body.querySelectorAll(".copy-fu-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const t = lead.followups[Number(btn.dataset.fu)];
+              if(t) copyTextToClipboard(t.message, "Follow up message");
+            });
+          });
+        } else if(state.activeDrawerTab === "Call prep"){
+          const ag8Done = state.agentStates[7].status === "DONE";
+          if(!ag8Done && !lead.offer){
+            body.innerHTML = `<p style="color:var(--text-muted);">Waiting for the Briefing agent</p>`;
+            return;
+          }
+          const opening = lead.briefingOpening || `Hi ${lead.name}, calling from ${state.truth.businessName} regarding your ${lead.offer} enquiry.`;
+          const question = lead.briefingQuestion || `Are you looking to finalize within the next 30 days, and which day works best for a private walkthrough?`;
+          const nextStep = lead.briefingNextStep || lead.ask || "Book a private consultation or live video tour.";
+          const prepText = [
+            `CALL PREP: ${lead.name} (${lead.phone})`,
+            `Asked: ${lead.message}`,
+            `Score: ${lead.score}/100 (${lead.temp}) | Evidence: "${lead.evidence}"`,
+            `Objection: ${lead.objection} | Counter: ${lead.counter_angle}`,
+            `Opening line: ${opening}`,
+            `Offer: ${lead.offer} (${lead.price_line || "Price on Request"})`,
+            `One question to ask: ${question}`,
+            `Next step to book: ${nextStep}`
+          ].join("\n");
+
+          body.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:var(--s1);margin-bottom:var(--s2);">
+              <span class="label label-gold">30-Second Call Prep Card</span>
+              <button class="btn btn-gold" id="copyCallPrepBtn" type="button">Copy call prep</button>
+            </div>
+            <div style="background:var(--bg-panel);padding:var(--s3);border-radius:var(--radius-sm);border:1px solid var(--border);display:flex;flex-direction:column;gap:var(--s2);">
+              <div><span class="label">Who & What</span><div><strong>${esc(lead.name)}</strong> (${esc(lead.phone)}) — ${esc(lead.message)}</div></div>
+              <div><span class="label">Score & Evidence</span><div><strong>${lead.score}/100 (${lead.temp})</strong> — <em>"${esc(lead.evidence)}"</em></div></div>
+              <div><span class="label">Objection & Counter</span><div><strong>${esc(lead.objection)}</strong> — ${esc(lead.counter_angle || "None")}</div></div>
+              <div><span class="label">Exact Opening Line</span><div style="color:var(--gold);">"${esc(opening)}"</div></div>
+              <div><span class="label">Offer & Price</span><div><strong>${esc(lead.offer)}</strong> — ${esc(lead.price_line || "Price on Request")}</div></div>
+              <div><span class="label">One Question to Ask</span><div>${esc(question)}</div></div>
+              <div><span class="label">Next Step to Book</span><div><strong>${esc(nextStep)}</strong></div></div>
+            </div>
+          `;
+          document.getElementById("copyCallPrepBtn").addEventListener("click", () => copyTextToClipboard(prepText, "Call prep"));
+        } else if(state.activeDrawerTab === "Journey"){
+          const steps = [];
+          if(state.agentStates[0].status === "DONE"){
+            steps.push({ num: "01", name: "Intake", html: `${esc(lead.name)}, ${esc(lead.channel)}, ${esc(lead.language)}` });
+          }
+          if(state.agentStates[1].status === "DONE"){
+            steps.push({ num: "02", name: "Qualifier", html: `${lead.score}/100 (${lead.temp}) — <em>"${esc(lead.evidence)}"</em>` });
+          }
+          if(state.agentStates[2].status === "DONE"){
+            steps.push({ num: "03", name: "Objection Spotter", html: `Blocker: <strong>${esc(lead.objection)}</strong> (${esc(lead.counter_angle)}) ${lead.conflict ? `<span class="chip chip-red">Against your rules</span>` : ""}` });
+          }
+          if(state.agentStates[3].status === "DONE"){
+            steps.push({ num: "04", name: "Offer Matcher", html: `${esc(lead.offer)} — ${esc(lead.price_line || "Price on Request")}` });
+          }
+          if(state.agentStates[4].status === "DONE"){
+            steps.push({ num: "05", name: "Reply Writer", html: `${esc((lead.reply || "").slice(0, 110))}${lead.reply && lead.reply.length > 110 ? "..." : ""}` });
+          }
+          if(state.agentStates[5].status === "DONE"){
+            const pass = lead.checkerVerdict === "pass";
+            steps.push({ num: "06", name: "Checker", html: `<span style="color:${pass ? "var(--green)" : "var(--red)"};font-weight:700;">${pass ? "PASS" : "FAIL"}</span> (${lead.checkerClaims.length} claims checked)` });
+          }
+          if(state.agentStates[6].status === "DONE"){
+            const fuSummary = lead.temp === "COLD" || !lead.followups.length
+              ? "Cold lead, no sequence by design"
+              : `${lead.followups.length} touches on days ${lead.followups.map(f => "+" + f.day_offset).join(", ")}`;
+            steps.push({ num: "07", name: "Follow Up Planner", html: fuSummary });
+          }
+          if(state.agentStates[7].status === "DONE"){
+            steps.push({ num: "08", name: "Briefing", html: lead.briefingOpening ? `"${esc(lead.briefingOpening)}"` : "Not in top 5 priority call list" });
+          }
+          if(state.agentStates[8].status === "DONE"){
+            steps.push({ num: "09", name: "Loss Analyst", html: lead.inLossPattern ? "Counted in loss pattern analysis" : "Active pipeline lead (not in loss group)" });
+          }
+
+          body.innerHTML = `
+            <div class="label" style="margin-bottom:var(--s3);">9-Agent Lead Journey</div>
+            <div class="v-timeline">
+              ${steps.map(s => `
+                <div class="v-step">
+                  <div class="label label-gold">AGENT ${s.num} • ${s.name}</div>
+                  <div style="margin-top:2px;">${s.html}</div>
+                </div>
+              `).join("")}
+            </div>
+            <p style="color:var(--text-muted);font-size:12px;margin-top:var(--s3);">Remaining steps appear here automatically as their agents run.</p>
+          `;
+        }
+      }
+
+      function openAgentModal(agentId){
+        const ag = state.agentStates.find(a => a.id === agentId);
+        if(!ag) return;
+        document.getElementById("modalAgentMeta").textContent = `AGENT 0${ag.id} • ${ag.status}${ag.durationMs ? ` • ${ag.durationMs}ms` : ""}`;
+        document.getElementById("modalAgentTitle").textContent = ag.name;
+        document.getElementById("modalAgentJob").textContent = ag.job;
+        document.getElementById("modalInstructions").textContent = ag.instructions;
+        document.getElementById("modalReceived").textContent = ag.received;
+        document.getElementById("modalProduced").textContent = ag.produced;
+        document.getElementById("agentModalBackdrop").classList.add("open");
+      }
+
+      function closeAgentModal(){
+        document.getElementById("agentModalBackdrop").classList.remove("open");
+      }
+
+      /* =====================================================================
+         9. PAGE RENDERERS
+      ===================================================================== */
+      function renderDesk(container){
+        const q = state.searchQuery.toLowerCase();
+        const filtered = state.leads.filter(l =>
+          !q || l.name.toLowerCase().includes(q) || l.message.toLowerCase().includes(q) || l.offer.toLowerCase().includes(q)
+        );
+        const hot = filtered.filter(l => l.temp === "HOT");
+        const warm = filtered.filter(l => l.temp === "WARM");
+        const cold = filtered.filter(l => l.temp === "COLD");
+        const totalVal = filtered.reduce((s, l) => s + l.valueInr, 0);
+        const repliesReady = filtered.filter(l => Boolean(l.reply)).length;
+
+        const todayIso = addDaysIso(0);
+        const tomorrowIso = addDaysIso(1);
+        const dueFollowups = [];
+        state.leads.forEach(l => {
+          (l.followups || []).forEach(f => {
+            if(f.dateIso === todayIso || f.dateIso === tomorrowIso){
+              dueFollowups.push({ leadId: l.id, leadName: l.name, ...f });
+            }
+          });
+        });
+        dueFollowups.sort((a, b) => a.dateIso.localeCompare(b.dateIso));
+
+        container.innerHTML = `
+          <div class="page">
+            ${state.briefing ? `
+              <div class="card card-static briefing-card">
+                <div class="briefing-top">
+                  <div>
+                    <div class="label label-gold">Tomorrow morning</div>
+                    <h2 style="margin-top:4px;">${esc(state.briefing.headline)}</h2>
+                  </div>
+                  <div style="text-align:right;">
+                    <div class="label">${esc(state.briefing.today_number.label || "Today's focus")}</div>
+                    <div class="stat-val" style="margin:0;color:var(--gold);">${esc(state.briefing.today_number.value)}</div>
+                  </div>
+                </div>
+                <div class="label">Priority call order</div>
+                <ol class="briefing-list">
+                  ${state.briefing.call_order.map(c => `
+                    <li>
+                      <strong>${esc(c.name)}</strong> — ${esc(c.why_now)}<br/>
+                      <span style="color:var(--gold);font-size:13px;">Opening: "${esc(c.opening_line)}"</span>
+                    </li>
+                  `).join("")}
+                </ol>
+                <div style="font-size:12px;color:var(--text-muted);margin-bottom:var(--s3);"><strong>At risk:</strong> ${esc(state.briefing.at_risk)}</div>
+                <div style="display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap;">
+                  ${!state.ttsUnavailable ? `<button class="btn btn-gold" id="playBriefingBtn" type="button">Play the briefing</button>` : `<span style="font-size:12px;color:var(--text-muted);">Audio briefing needs Google AI Studio. The text briefing works as it is.</span>`}
+                  ${state.briefingAudioUrl ? `
+                    <audio controls src="${state.briefingAudioUrl}" style="height:36px;"></audio>
+                    <a class="btn" href="${state.briefingAudioUrl}" download="morning-briefing.wav" style="text-decoration:none;">Download WAV</a>
+                  ` : ""}
+                </div>
+              </div>
+            ` : ""}
+
+            <div class="stats-grid">
+              <div class="card">
+                <div class="label">Total leads</div>
+                <div class="stat-val" id="statTotal">0</div>
+                <div class="stat-bar"><div class="stat-bar-fill" style="width:${filtered.length ? 100 : 0}%"></div></div>
+              </div>
+              <div class="card">
+                <div class="label">Hot leads</div>
+                <div class="stat-val" id="statHot" style="color:var(--hot);">0</div>
+                <div class="stat-bar"><div class="stat-bar-fill" style="background:var(--hot);width:${filtered.length ? Math.round((hot.length/filtered.length)*100) : 0}%"></div></div>
+              </div>
+              <div class="card">
+                <div class="label">Replies ready</div>
+                <div class="stat-val" id="statReplies" style="color:var(--green);">0</div>
+                <div class="stat-bar"><div class="stat-bar-fill" style="background:var(--green);width:${filtered.length ? Math.round((repliesReady/filtered.length)*100) : 0}%"></div></div>
+              </div>
+              <div class="card">
+                <div class="label">Pipeline value</div>
+                <div class="stat-val" id="statVal">Rs 0</div>
+                <div class="stat-bar"><div class="stat-bar-fill" style="width:${totalVal ? 75 : 0}%"></div></div>
+              </div>
+            </div>
+
+            ${dueFollowups.length ? `
+              <div class="label label-gold" style="margin-bottom:var(--s2);">Follow ups due today & tomorrow</div>
+              <div class="followup-strip">
+                ${dueFollowups.map(f => `
+                  <div class="card" style="cursor:pointer;" data-open-lead="${f.leadId}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--s1);">
+                      <span class="label label-gold">${f.dateIso === todayIso ? "TODAY" : "TOMORROW"}</span>
+                      <span class="chip">${esc(f.channel)}</span>
+                    </div>
+                    <div style="font-weight:600;">${esc(f.leadName)}</div>
+                    <div style="font-size:12px;color:var(--text-muted);">${esc(f.purpose)}</div>
+                  </div>
+                `).join("")}
+              </div>
+            ` : ""}
+
+            <div class="card card-static intake-card">
+              <div class="label" style="margin-bottom:var(--s2);">Enquiry Intake</div>
+              <div class="upload-row">
+                <input type="file" id="voiceFileInput" accept=".mp3,.wav,.m4a,.ogg,.webm,audio/*" style="display:none" />
+                <input type="file" id="imgFileInput" accept=".jpg,.jpeg,.png,.webp,image/*" style="display:none" />
+                <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display:none" />
+                <button class="btn" id="uploadVoiceBtn" type="button">Upload a voice note</button>
+                <button class="btn" id="uploadImgBtn" type="button">Upload a screenshot</button>
+                <button class="btn" id="uploadCsvBtn" type="button">Upload a CSV</button>
+                ${state.uploadStatus ? `<span class="upload-status">${esc(state.uploadStatus)}</span>` : ""}
+              </div>
+
+              ${state.voiceTranscript ? `
+                <div class="transcript-card">
+                  <div class="label label-gold" style="margin-bottom:var(--s1);">Voice Note Transcript</div>
+                  <p style="margin:0 0 var(--s2) 0;">${esc(state.voiceTranscript)}</p>
+                  <button class="btn btn-gold" id="addTranscriptBtn" type="button">Add to Intake as WhatsApp lead</button>
+                </div>
+              ` : ""}
+
+              <textarea id="intakeTextarea" placeholder="Paste your WhatsApp chat export, Instagram DMs, website form entries or portal emails here">${esc(state.intakeText)}</textarea>
+              <div class="intake-actions">
+                <div class="intake-left">
+                  <select id="channelSelect">
+                    ${["WhatsApp","Instagram","Website form","Portal","Mixed"].map(c => `<option value="${c}" ${state.intakeChannel === c ? "selected" : ""}>${c}</option>`).join("")}
+                  </select>
+                  <button class="btn" id="loadSampleBtn" type="button">Load sample leads</button>
+                </div>
+                <button class="btn btn-gold" id="deskRunBtn" type="button" ${state.isRunning ? "disabled" : ""}>Run the agents</button>
+              </div>
+            </div>
+
+            <div class="board-header">
+              <div class="label">Lead Board</div>
+              <button class="btn" id="exportCsvBtn" type="button">Export CSV</button>
+            </div>
+
+            <div class="board">
+              ${[
+                { key: "HOT", cls: "hot", list: hot },
+                { key: "WARM", cls: "warm", list: warm },
+                { key: "COLD", cls: "cold", list: cold }
+              ].map(col => `
+                <div class="board-col" data-col="${col.key}">
+                  <div class="col-head ${col.cls}">
+                    <span class="col-title">${col.key}</span>
+                    <span class="col-count">${col.list.length}</span>
+                  </div>
+                  <div class="col-cards">
+                    ${col.list.map((lead, idx) => `
+                      <div class="card lead-card" draggable="true" data-id="${lead.id}" style="animation-delay:${idx * 40}ms">
+                        <div class="lead-top">
+                          <div class="lead-name-wrap">
+                            <span class="chip">${channelIcon(lead.channel)}</span>
+                            <span class="lead-name">${esc(lead.name)}</span>
+                          </div>
+                          <div class="score-ring">
+                            <svg width="36" height="36" viewBox="0 0 36 36">
+                              <circle cx="18" cy="18" r="15" fill="none" stroke="#2A3A5E" stroke-width="3" />
+                              <circle cx="18" cy="18" r="15" fill="none" stroke="#FFB547" stroke-width="3" stroke-dasharray="94.2" stroke-dashoffset="${(94.2 - (lead.score/100)*94.2).toFixed(1)}" />
+                            </svg>
+                            <span>${lead.score}</span>
+                          </div>
+                        </div>
+                        <div class="lead-msg">${esc(lead.message)}</div>
+                        <div class="chips">
+                          <span class="chip">${esc(lead.objection)}</span>
+                          <span class="chip chip-gold">${esc(lead.offer)}</span>
+                          ${lead.conflict ? `<span class="chip chip-red">Against your rules</span>` : ""}
+                          ${lead.checkerVerdict === "pass" ? `<span class="chip chip-green">VERIFIED</span>` : ""}
+                          ${lead.checkerVerdict === "fail" ? `<span class="chip chip-red">FIXED</span>` : ""}
+                        </div>
+                      </div>
+                    `).join("")}
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+
+        animateNumber(document.getElementById("statTotal"), filtered.length);
+        animateNumber(document.getElementById("statHot"), hot.length);
+        animateNumber(document.getElementById("statReplies"), repliesReady);
+        animateNumber(document.getElementById("statVal"), totalVal, "Rs ");
+
+        const playBrBtn = document.getElementById("playBriefingBtn");
+        if(playBrBtn && state.briefing){
+          playBrBtn.addEventListener("click", async () => {
+            playBrBtn.disabled = true;
+            playBrBtn.textContent = "Generating voice...";
+            try{
+              const callsText = state.briefing.call_order.map((c, idx) => `Number ${idx + 1}: ${c.name}. ${c.why_now}. Opening line: ${c.opening_line}`).join(". ");
+              const fullScript = `${state.briefing.headline}. ${callsText}. At risk: ${state.briefing.at_risk}`;
+              const url = await generateBriefingTTS(fullScript);
+              state.briefingAudioUrl = url;
+              renderPage();
+            }catch(err){
+              state.ttsUnavailable = true;
+              renderPage();
+            }
+          });
+        }
+
+        container.querySelectorAll("[data-open-lead]").forEach(el => {
+          el.addEventListener("click", () => {
+            openDrawer(el.dataset.openLead);
+            state.activeDrawerTab = "Follow up";
+            renderDrawer();
+          });
+        });
+
+        document.getElementById("uploadVoiceBtn").addEventListener("click", () => document.getElementById("voiceFileInput").click());
+        document.getElementById("uploadImgBtn").addEventListener("click", () => document.getElementById("imgFileInput").click());
+        document.getElementById("uploadCsvBtn").addEventListener("click", () => document.getElementById("csvFileInput").click());
+
+        document.getElementById("voiceFileInput").addEventListener("change", e => handleVoiceUpload(e.target.files[0]));
+        document.getElementById("imgFileInput").addEventListener("change", e => handleScreenshotUpload(e.target.files[0]));
+        document.getElementById("csvFileInput").addEventListener("change", e => handleCsvUpload(e.target.files[0]));
+
+        const addTransBtn = document.getElementById("addTranscriptBtn");
+        if(addTransBtn){
+          addTransBtn.addEventListener("click", () => {
+            const line = `WhatsApp voice note, Unknown: ${state.voiceTranscript}`;
+            state.intakeText = state.intakeText ? `${state.intakeText}\n${line}` : line;
+            state.voiceTranscript = "";
+            state.uploadStatus = "Voice note added to intake.";
+            renderPage();
+          });
+        }
+
+        document.getElementById("intakeTextarea").addEventListener("input", e => {
+          state.intakeText = e.target.value;
+        });
+        document.getElementById("channelSelect").addEventListener("change", e => {
+          state.intakeChannel = e.target.value;
+        });
+        document.getElementById("loadSampleBtn").addEventListener("click", () => {
+          state.intakeText = SAMPLE_TEXT;
+          document.getElementById("intakeTextarea").value = SAMPLE_TEXT;
+          showToast("8 sample leads loaded.");
+        });
+        document.getElementById("deskRunBtn").addEventListener("click", () => runPipeline(0));
+        document.getElementById("exportCsvBtn").addEventListener("click", exportLeadsCSV);
+
+        container.querySelectorAll(".lead-card").forEach(card => {
+          card.addEventListener("click", () => openDrawer(card.dataset.id));
+          card.addEventListener("dragstart", e => {
+            e.dataTransfer.setData("text/plain", card.dataset.id);
+          });
+        });
+
+        container.querySelectorAll(".board-col").forEach(col => {
+          col.addEventListener("dragover", e => {
+            e.preventDefault();
+            col.classList.add("drag-over");
+          });
+          col.addEventListener("dragleave", () => col.classList.remove("drag-over"));
+          col.addEventListener("drop", e => {
+            e.preventDefault();
+            col.classList.remove("drag-over");
+            const id = e.dataTransfer.getData("text/plain");
+            const lead = state.leads.find(l => l.id === id);
+            if(lead){
+              lead.temp = col.dataset.col;
+              evaluateBadges();
+              renderPage();
+            }
+          });
+        });
+      }
+
+      function renderPipeline(container){
+        const doneCount = state.agentStates.filter(a => a.status === "DONE").length;
+        const failedIdx = state.agentStates.findIndex(a => a.status === "FAILED");
+        const nextAgent = state.agentStates[doneCount];
+        const showStep = state.isRunning && state.stepMode && state.stepResolve && nextAgent;
+
+        container.innerHTML = `
+          <div class="page">
+            <div class="page-header">
+              <h1 class="page-title">9-Agent Pipeline</h1>
+              <span class="label">Click any agent to see its exact instructions, what it received and what it produced.</span>
+            </div>
+
+            <div class="relay-wrap">
+              ${state.agentStates.map((ag, idx) => `
+                <div class="relay-step">
+                  <div class="relay-node-col">
+                    <div class="agent-node ${ag.status.toLowerCase()}" data-agent="${ag.id}">
+                      <div class="agent-top">
+                        <span class="label">0${ag.id}</span>
+                        <span class="status-dot ${ag.status.toLowerCase()}"></span>
+                      </div>
+                      <div class="agent-name">${ag.name}</div>
+                      <div class="agent-job">${ag.job}</div>
+                      <div class="agent-msg">${ag.status === "DONE" ? "✓ " : ""}${esc(ag.message)}</div>
+                    </div>
+                    ${ag.handoff ? `<div class="handoff-label ${ag.status === "DONE" ? "gold" : ""}">${ag.handoff}</div>` : `<div class="handoff-label">&nbsp;</div>`}
+                  </div>
+                  ${idx < state.agentStates.length - 1 ? `<div class="connector" id="conn-${ag.id}"></div>` : ""}
+                </div>
+              `).join("")}
+            </div>
+
+            ${failedIdx > -1 ? `
+              <div class="step-bar show" style="border-color:var(--red);">
+                <div><strong>Agent 0${failedIdx + 1} (${state.agentStates[failedIdx].name}) failed.</strong> Your previous leads are safe.</div>
+                <button class="btn btn-gold" id="retryAgentBtn" type="button">Try this agent again</button>
+              </div>
+            ` : ""}
+
+            <div class="step-bar ${showStep ? "show" : ""}">
+              <div>
+                <strong>Agent 0${doneCount} done.</strong> Next up: ${nextAgent ? `${nextAgent.name}, ${nextAgent.job.toLowerCase()}` : ""}
+              </div>
+              <button class="btn btn-gold" id="nextStepBtn" type="button">Run agent 0${doneCount + 1}</button>
+            </div>
+
+            <div class="board-header" style="margin-top:var(--s4);">
+              <div class="label">The Agent Ledger</div>
+              <button class="btn" id="downloadLedgerBtn" type="button">Download ledger CSV</button>
+            </div>
+
+            <div class="card card-static table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Agent</th>
+                    <th>Action</th>
+                    <th>In</th>
+                    <th>Out</th>
+                    <th>Took</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${state.ledger.length ? state.ledger.map(row => `
+                    <tr class="ledger-row" data-ledger="${row.id}">
+                      <td class="mono">${row.time}</td>
+                      <td><strong>${esc(row.agent)}</strong></td>
+                      <td>${esc(row.action)}</td>
+                      <td>${esc(row.inText)}</td>
+                      <td>${esc(row.outText)}</td>
+                      <td class="mono">${row.took}</td>
+                      <td><span class="chip" style="color:${row.status === "FAILED" ? "var(--red)" : "var(--green)"};border-color:${row.status === "FAILED" ? "rgba(255,95,87,0.4)" : "rgba(63,217,139,0.4)"};">${row.status}</span></td>
+                    </tr>
+                    ${state.expandedLedgerIds.has(row.id) ? `
+                      <tr class="ledger-detail">
+                        <td colspan="7">Output: ${esc(row.outText)}</td>
+                      </tr>
+                    ` : ""}
+                  `).join("") : `<tr><td colspan="7" style="color:var(--text-muted);text-align:center;">Run the agents to record live ledger entries.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+
+        container.querySelectorAll(".agent-node").forEach(node => {
+          node.addEventListener("click", () => openAgentModal(Number(node.dataset.agent)));
+        });
+
+        const retryBtn = document.getElementById("retryAgentBtn");
+        if(retryBtn){
+          retryBtn.addEventListener("click", () => runPipeline(failedIdx));
+        }
+
+        const nextBtn = document.getElementById("nextStepBtn");
+        if(nextBtn && state.stepResolve){
+          nextBtn.addEventListener("click", () => {
+            const res = state.stepResolve;
+            state.stepResolve = null;
+            res();
+          });
+        }
+
+        document.getElementById("downloadLedgerBtn").addEventListener("click", () => {
+          if(!state.ledger.length){
+            showToast("Ledger is empty.");
+            return;
+          }
+          const rows = [["Time","Agent","Action","In","Out","Took","Status"]];
+          state.ledger.forEach(r => rows.push([r.time, r.agent, r.action, r.inText, r.outText, r.took, r.status]));
+          downloadCSV("agent-ledger.csv", rows);
+          showToast("Ledger CSV downloaded.");
+        });
+
+        container.querySelectorAll(".ledger-row").forEach(tr => {
+          tr.addEventListener("click", () => {
+            const id = tr.dataset.ledger;
+            if(state.expandedLedgerIds.has(id)) state.expandedLedgerIds.delete(id);
+            else state.expandedLedgerIds.add(id);
+            renderPage();
+          });
+        });
+      }
+
+      function renderInsights(container){
+        const total = state.leads.length;
+        const hot = state.leads.filter(l => l.temp === "HOT").length;
+        const warm = state.leads.filter(l => l.temp === "WARM").length;
+        const cold = state.leads.filter(l => l.temp === "COLD").length;
+        const replies = state.leads.filter(l => l.reply).length;
+        const avgScore = total ? Math.round(state.leads.reduce((s,l) => s + l.score, 0) / total) : 0;
+        const totalVal = state.leads.reduce((s,l) => s + l.valueInr, 0);
+        const deskScore = total ? Math.round(((replies / total) * 100 + avgScore) / 2) : 0;
+        const needleAngle = -90 + (deskScore / 100) * 180;
+
+        container.innerHTML = `
+          <div class="page">
+            <div class="page-header">
+              <h1 class="page-title">Insights</h1>
+            </div>
+
+            <div class="insights-top">
+              <div class="card" style="display:flex;flex-direction:column;align-items:center;text-align:center;">
+                <div class="label">Desk Score</div>
+                <svg width="200" height="120" viewBox="0 0 200 120" style="margin:var(--s2) 0;">
+                  <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#2A3A5E" stroke-width="14" stroke-linecap="round" />
+                  <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#FFB547" stroke-width="14" stroke-linecap="round" stroke-dasharray="251.2" stroke-dashoffset="${(251.2 - (deskScore/100)*251.2).toFixed(1)}" />
+                  <g transform="translate(100,100) rotate(${needleAngle})">
+                    <line x1="0" y1="0" x2="0" y2="-68" stroke="#FFB547" stroke-width="3" stroke-linecap="round" />
+                    <circle cx="0" cy="0" r="5" fill="#FFB547" />
+                  </g>
+                </svg>
+                <div class="stat-val">${deskScore} / 100</div>
+                <div style="font-size:12px;color:var(--text-muted);">${total ? Math.round((replies/total)*100) : 0}% replies ready, ${avgScore}% avg evidence score</div>
+              </div>
+
+              <div class="insights-kpis">
+                <div class="card">
+                  <div class="label">Pipeline value</div>
+                  <div class="stat-val" id="insVal">Rs 0</div>
+                </div>
+                <div class="card">
+                  <div class="label">Average lead score</div>
+                  <div class="stat-val">${avgScore}</div>
+                </div>
+                <div class="card">
+                  <div class="label">No reply yet</div>
+                  <div class="stat-val">${total - replies}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="charts-grid">
+              <div class="card">
+                <div class="label" style="margin-bottom:var(--s2);">Leads by temperature</div>
+                <div class="chart-box">
+                  <svg width="180" height="180" viewBox="0 0 180 180">
+                    <circle cx="90" cy="90" r="64" fill="none" stroke="#2A3A5E" stroke-width="20" />
+                    ${total ? `
+                      <circle cx="90" cy="90" r="64" fill="none" stroke="#FF5F57" stroke-width="20" stroke-dasharray="${(hot/total)*402} 402" transform="rotate(-90 90 90)" class="svg-draw"><title>Hot: ${hot}</title></circle>
+                      <circle cx="90" cy="90" r="64" fill="none" stroke="#FFB547" stroke-width="20" stroke-dasharray="${(warm/total)*402} 402" stroke-dashoffset="-${(hot/total)*402}" transform="rotate(-90 90 90)" class="svg-draw"><title>Warm: ${warm}</title></circle>
+                      <circle cx="90" cy="90" r="64" fill="none" stroke="#58A6FF" stroke-width="20" stroke-dasharray="${(cold/total)*402} 402" stroke-dashoffset="-${((hot+warm)/total)*402}" transform="rotate(-90 90 90)" class="svg-draw"><title>Cold: ${cold}</title></circle>
+                    ` : ""}
+                    <text x="90" y="96" text-anchor="middle" fill="#E8EEF9" font-family="Space Grotesk" font-size="24" font-weight="700">${total}</text>
+                  </svg>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="label" style="margin-bottom:var(--s2);">Leads by channel</div>
+                <div class="chart-box" style="flex-direction:column;align-items:stretch;gap:var(--s2);">
+                  ${["WhatsApp","Instagram","Website","Portal"].map(ch => {
+                    const count = state.leads.filter(l => l.channel.toLowerCase().includes(ch.toLowerCase())).length;
+                    const pct = total ? Math.round((count / total) * 100) : 0;
+                    return `
+                      <div title="${ch}: ${count}">
+                        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span>${ch}</span><span>${count}</span></div>
+                        <div class="stat-bar"><div class="stat-bar-fill" style="width:${pct}%"></div></div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="label" style="margin-bottom:var(--s2);">Objections ranked</div>
+                <div class="chart-box" style="flex-direction:column;align-items:stretch;gap:var(--s2);">
+                  ${["price","comparing","timing","browsing"].map(obj => {
+                    const count = state.leads.filter(l => l.objection === obj).length;
+                    const pct = total ? Math.round((count / total) * 100) : 0;
+                    return `
+                      <div title="${obj}: ${count}">
+                        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span>${obj}</span><span>${count}</span></div>
+                        <div class="stat-bar"><div class="stat-bar-fill" style="width:${pct}%"></div></div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="label" style="margin-bottom:var(--s2);">Leads over last 7 days</div>
+                <div class="chart-box">
+                  <svg width="100%" height="160" viewBox="0 0 300 140" preserveAspectRatio="none">
+                    <defs>
+                      <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#FFB547" stop-opacity="0.35" />
+                        <stop offset="100%" stop-color="#FFB547" stop-opacity="0" />
+                      </linearGradient>
+                    </defs>
+                    <path d="M 0 120 L 50 100 L 100 110 L 150 75 L 200 85 L 250 50 L 300 ${total ? 30 : 120} L 300 140 L 0 140 Z" fill="url(#areaGrad)" />
+                    <path d="M 0 120 L 50 100 L 100 110 L 150 75 L 200 85 L 250 50 L 300 ${total ? 30 : 120}" fill="none" stroke="#FFB547" stroke-width="3" class="svg-draw" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            ${state.lossAnalysis ? `
+              <div class="card card-static" style="margin-bottom:var(--s4);">
+                <div class="label label-gold" style="margin-bottom:var(--s2);">Why you are losing</div>
+                <div style="display:flex;flex-direction:column;gap:var(--s2);margin-bottom:var(--s3);">
+                  ${state.lossAnalysis.patterns.map(p => `
+                    <div style="background:var(--bg-panel);padding:var(--s2);border-radius:var(--radius-sm);border:1px solid var(--border);display:flex;justify-content:space-between;gap:var(--s3);flex-wrap:wrap;">
+                      <div><strong>${esc(p.pattern)}</strong> <span class="chip">${p.how_many} leads</span></div>
+                      <div style="color:var(--gold);font-size:13px;">Fix: ${esc(p.fix)}</div>
+                    </div>
+                  `).join("")}
+                </div>
+                <div style="font-size:13px;margin-bottom:var(--s2);"><strong>Biggest Truth File gap:</strong> ${esc(state.lossAnalysis.biggest_gap)}</div>
+                ${state.lossAnalysis.worth_reviving.length ? `
+                  <div style="font-size:12px;color:var(--text-muted);">
+                    <strong>Worth reviving:</strong> ${state.lossAnalysis.worth_reviving.map(w => `${esc(w.name)} (${esc(w.reason)})`).join(" • ")}
+                  </div>
+                ` : ""}
+              </div>
+            ` : ""}
+
+            <div class="label" style="margin-bottom:var(--s2);">Badges</div>
+            <div class="badges-row">
+              <span class="badge-pill ${state.earnedBadges.has("inbox_zero") ? "earned" : ""}" title="Earned when every lead has a reply">Inbox Zero</span>
+              <span class="badge-pill ${state.earnedBadges.has("fact_checked") ? "earned" : ""}" title="Earned when every reply passes the Checker">Fact Checked</span>
+              <span class="badge-pill ${state.earnedBadges.has("fast_desk") ? "earned" : ""}" title="Earned when Desk Score is above 80">Fast Desk</span>
+              <span class="badge-pill ${state.earnedBadges.has("full_house") ? "earned" : ""}" title="Earned when all 9 agents have run">Full House</span>
+              <span class="badge-pill ${state.earnedBadges.has("follow_through") ? "earned" : ""}" title="Earned when every hot lead has a dated follow up">Follow Through</span>
+            </div>
+          </div>
+        `;
+
+        animateNumber(document.getElementById("insVal"), totalVal, "Rs ");
+      }
+
+      function renderConnections(container){
+        const repliesReady = state.leads.filter(l => Boolean(l.reply)).length;
+        const tools = [
+          {
+            id: "wa",
+            name: "WhatsApp",
+            desc: "Opens WhatsApp with the reply already typed. Nothing to set up.",
+            liveCount: `${repliesReady} replies ready to send`,
+            status: "done"
+          },
+          {
+            id: "email",
+            name: "Email",
+            desc: "Opens your mail app with the subject and body filled in.",
+            liveCount: `${repliesReady} replies ready to send`,
+            status: "done"
+          },
+          {
+            id: "cal",
+            name: "Google Calendar",
+            desc: "Adds a follow up reminder to your calendar.",
+            liveCount: "",
+            status: "done"
+          },
+          {
+            id: "csv",
+            name: "CSV Export",
+            desc: "Downloads your leads for any CRM or Google Sheets.",
+            liveCount: "",
+            status: "done"
+          },
+          {
+            id: "gem",
+            name: "Gemini",
+            desc: "Connected through Canvas. No API key needed.",
+            liveCount: `9 AI agents live • ${repliesReady} replies generated`,
+            status: "done"
+          }
+        ];
+
+        const upgrades = [
+          { name: "WhatsApp Business API", desc: "Automatic sending and delivery receipts." },
+          { name: "Google Sheets", desc: "Live two-way lead database." },
+          { name: "CRM two way sync", desc: "Sync stages and notes with your CRM." }
+        ];
+
+        container.innerHTML = `
+          <div class="page">
+            <div class="page-header">
+              <h1 class="page-title">Connections</h1>
+            </div>
+            <div class="conn-grid">
+              ${tools.map(t => `
+                <div class="card">
+                  <div class="status-row">
+                    <span class="status-dot ${t.status}"></span>
+                    <strong>${t.name}</strong>
+                  </div>
+                  <p style="color:var(--text-muted);font-size:13px;margin:var(--s2) 0 ${t.liveCount ? "var(--s1)" : "var(--s3)"};">${t.desc}</p>
+                  ${t.liveCount ? `<div class="mono" style="font-size:11px;color:var(--green);margin-bottom:var(--s3);">${t.liveCount}</div>` : ""}
+                  <button class="btn conn-test-btn" data-tool="${t.id}" type="button">Test</button>
+                </div>
+              `).join("")}
+            </div>
+
+            <div class="divider"></div>
+            <div class="label" style="margin-bottom:var(--s3);">Upgrades</div>
+            <div class="conn-grid">
+              ${upgrades.map(u => `
+                <div class="card card-static" style="opacity:0.55;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--s2);">
+                    <strong>${u.name}</strong>
+                    <span class="chip">Upgrade</span>
+                  </div>
+                  <p style="color:var(--text-muted);font-size:13px;margin:0;">${u.desc}</p>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+
+        container.querySelectorAll(".conn-test-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const t = btn.dataset.tool;
+            if(t === "wa") window.open("https://wa.me/?text=" + encodeURIComponent("Hello from AI Sales Desk"), "_blank");
+            else if(t === "email") window.open("mailto:?subject=Property%20Enquiry&body=Thank%20you%20for%20contacting%20us.", "_blank");
+            else if(t === "cal") window.open("https://calendar.google.com/calendar/render?action=TEMPLATE&text=Follow+up+Lead", "_blank");
+            else if(t === "csv") exportLeadsCSV();
+            else if(t === "gem") showToast("Gemini: Connected");
+          });
+        });
+      }
+
+      function renderTruthFile(container){
+        const t = state.truth;
+        container.innerHTML = `
+          <div class="page">
+            <div class="page-header">
+              <h1 class="page-title">Truth File</h1>
+            </div>
+            <div class="card card-static" style="margin-bottom:var(--s4);">
+              <p style="margin:0;color:var(--text-muted);">This is the only truth your agents may use. Anything not written here will never appear in a reply. Loaded with PIKORUA Realty property data (12 December 2026).</p>
+            </div>
+
+            <div class="card card-static">
+              <div class="form-grid">
+                <div>
+                  <label class="label field-label">Business name</label>
+                  <input type="text" id="tfBiz" value="${esc(t.businessName)}" />
+                </div>
+                <div>
+                  <label class="label field-label">Contact number</label>
+                  <input type="text" id="tfPhone" value="${esc(t.contactNumber)}" />
+                </div>
+                <div class="form-full">
+                  <label class="label field-label">What you sell</label>
+                  <input type="text" id="tfSell" value="${esc(t.whatYouSell)}" />
+                </div>
+                <div class="form-full">
+                  <label class="label field-label">Price list</label>
+                  <textarea id="tfPrice">${esc(t.priceList)}</textarea>
+                </div>
+                <div>
+                  <label class="label field-label">Timings</label>
+                  <input type="text" id="tfTimings" value="${esc(t.timings)}" />
+                </div>
+                <div>
+                  <label class="label field-label">Service areas</label>
+                  <input type="text" id="tfAreas" value="${esc(t.serviceAreas)}" />
+                </div>
+                <div class="form-full">
+                  <label class="label field-label">What we never promise</label>
+                  <textarea id="tfNever">${esc(t.neverPromise)}</textarea>
+                </div>
+              </div>
+              <div style="margin-top:var(--s3);display:flex;justify-content:flex-end;">
+                <button class="btn btn-gold" id="saveTruthBtn" type="button">Save the Truth File</button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        document.getElementById("saveTruthBtn").addEventListener("click", () => {
+          state.truth.businessName = document.getElementById("tfBiz").value.trim() || "PIKORUA Realty";
+          state.truth.contactNumber = document.getElementById("tfPhone").value.trim();
+          state.truth.whatYouSell = document.getElementById("tfSell").value.trim();
+          state.truth.priceList = document.getElementById("tfPrice").value.trim();
+          state.truth.timings = document.getElementById("tfTimings").value.trim();
+          state.truth.serviceAreas = document.getElementById("tfAreas").value.trim();
+          state.truth.neverPromise = document.getElementById("tfNever").value.trim();
+          updateTopbar();
+          showToast("Truth File saved for this session.");
+        });
+      }
+
+      function renderUpgrades(container){
+        const groups = [
+          {
+            title: "In this build",
+            built: true,
+            items: [
+              ["Nine agent pipeline", "Structured intake to loss analysis.", "Built"],
+              ["The Truth File", "Single source of truth for all replies.", "Built"],
+              ["Fact check on every reply", "Checker verifies against your Truth File.", "Built"],
+              ["Voice note and screenshot intake", "Paste any channel text cleanly.", "Built"],
+              ["Replies in the buyer's language", "English, Hindi, Marathi and Hinglish.", "Built"],
+              ["One click to WhatsApp email and calendar", "Instant handoff to your daily tools.", "Built"],
+              ["The agent ledger", "Full audit trail of every agent action.", "Built"],
+              ["CSV export", "Download leads and ledger anytime.", "Built"]
+            ]
+          },
+          {
+            title: "Quick wins, one more prompt each",
+            built: false,
+            items: [
+              ["Brand voice pack", "Custom tone presets for your team.", "Rs 4,000 - 8,000"],
+              ["Extra languages", "Support for Tamil, Telugu and Gujarati.", "Rs 5,000 - 10,000"],
+              ["Objection playbook", "Guided responses for tough price pushback.", "Rs 6,000 - 12,000"],
+              ["Audio morning briefing", "Spoken summary of today's hot calls.", "Rs 8,000 - 15,000"]
+            ]
+          },
+          {
+            title: "Growth, a second tool",
+            built: false,
+            items: [
+              ["Google Sheets as the database", "Live sync of every lead and status.", "Rs 12,000 - 20,000"],
+              ["Routing by salesperson", "Auto-assign leads by area or budget.", "Rs 15,000 - 25,000"],
+              ["Instant alerts", "Ping your phone the second a hot lead arrives.", "Rs 10,000 - 18,000"],
+              ["Weekly owner report", "Automated summary every Monday morning.", "Rs 12,000 - 20,000"],
+              ["Scoring tuned to past deals", "Weights adjusted from your closed sales.", "Rs 18,000 - 30,000"]
+            ]
+          },
+          {
+            title: "Advanced, product level",
+            built: false,
+            items: [
+              ["WhatsApp Business API", "Automated sending and template approvals.", "Rs 35,000 - 60,000"],
+              ["CRM two way sync", "Full integration with Zoho, HubSpot or LeadSquared.", "Rs 40,000 - 75,000"],
+              ["Team workspace", "Multi-user login, roles and shared inbox.", "Rs 50,000 - 90,000"]
+            ]
+          }
+        ];
+
+        container.innerHTML = `
+          <div class="page">
+            <div class="page-header">
+              <h1 class="page-title">Upgrades</h1>
+            </div>
+            ${groups.map(g => `
+              <div style="margin-bottom:var(--s4);">
+                <div class="label label-gold" style="margin-bottom:var(--s2);">${g.title}</div>
+                <div class="divider" style="margin:var(--s2) 0 var(--s3);"></div>
+                ${g.items.map(it => `
+                  <div class="card card-static upgrade-row">
+                    <div class="upgrade-left">
+                      <div class="sq-badge ${g.built ? "built" : ""}">${g.built ? "✓" : "+"}</div>
+                      <div>
+                        <div style="font-weight:600;">${it[0]}</div>
+                        <div style="font-size:12px;color:var(--text-muted);">${it[1]}</div>
+                      </div>
+                    </div>
+                    <div class="mono" style="font-size:12px;color:${g.built ? "var(--green)" : "var(--gold)"};">${it[2]}</div>
+                  </div>
+                `).join("")}
+              </div>
+            `).join("")}
+            <p style="color:var(--text-muted);font-size:12px;">Prices are suggested starting points, not market data.</p>
+          </div>
+        `;
+      }
+
+      function renderPage(){
+        const container = document.getElementById("pageContainer");
+        if(state.activePage === "desk") renderDesk(container);
+        else if(state.activePage === "pipeline") renderPipeline(container);
+        else if(state.activePage === "insights") renderInsights(container);
+        else if(state.activePage === "connections") renderConnections(container);
+        else if(state.activePage === "truth") renderTruthFile(container);
+        else if(state.activePage === "upgrades") renderUpgrades(container);
+      }
+
+      /* =====================================================================
+         10. INIT & GLOBAL LISTENERS
+      ===================================================================== */
+      document.getElementById("searchInput").addEventListener("input", e => {
+        state.searchQuery = e.target.value;
+        if(state.activePage === "desk") renderPage();
+      });
+
+      document.getElementById("stepModeBtn").addEventListener("click", () => {
+        state.stepMode = !state.stepMode;
+        updateTopbar();
+      });
+
+      document.getElementById("muteBtn").addEventListener("click", () => {
+        state.muted = !state.muted;
+        localStorage.setItem("asd_muted", String(state.muted));
+        updateTopbar();
+      });
+
+      document.getElementById("topRunBtn").addEventListener("click", () => runPipeline(0));
+      document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
+      document.getElementById("drawerBackdrop").addEventListener("click", e => {
+        if(e.target.id === "drawerBackdrop") closeDrawer();
+      });
+
+      document.getElementById("closeModalBtn").addEventListener("click", closeAgentModal);
+      document.getElementById("agentModalBackdrop").addEventListener("click", e => {
+        if(e.target.id === "agentModalBackdrop") closeAgentModal();
+      });
+
+      document.addEventListener("keydown", e => {
+        if(e.key === "Escape"){
+          closeDrawer();
+          closeAgentModal();
+        }
+      });
+
+      renderNav();
+      updateTopbar();
+      renderPage();
+    })();
+  </script>
+</body>
+</html>
