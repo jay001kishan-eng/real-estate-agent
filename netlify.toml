@@ -1,0 +1,6 @@
+# Static site: the whole app lives in one self-contained HTML file.
+# No framework or package manager is used, so the "build" only copies that
+# file into a clean publish folder as index.html so it is served at "/".
+[build]
+  command = "mkdir -p dist && cp 'ai_sales_desk (1).html' dist/index.html"
+  publish = "dist"
